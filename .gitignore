@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+paket/
+program.log
+arac/
+work/
+output/
+fragmovie/static/site.json

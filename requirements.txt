@@ -1,0 +1,8 @@
+demoparser2==0.42.2
+jsonschema>=4.26,<5
+fastapi>=0.169,<1
+uvicorn>=0.58,<1
+
+# Yalnızca testler için
+pytest>=9
+httpx>=0.27
