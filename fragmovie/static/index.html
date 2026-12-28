@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS2 Fragmovie</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='10' fill='none' stroke='%23e8a33d' stroke-width='3'/><path d='M16 1v10M16 21v10M1 16h10M21 16h10' stroke='%23e8a33d' stroke-width='3'/></svg>">
+<style>
+:root{color-scheme:dark;--bg:#14171a;--panel:#1c2126;--raise:#262d33;--line:#353e46;--text:#e9ecee;--dim:#9aa7b1;--accent:#e8a33d;--on-accent:#1d1405;--bad:#f0806f;--good:#7cc48f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 12px}
+header{display:flex;align-items:baseline;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+header p{margin:0;color:var(--dim)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+@media(max-width:920px){.cols{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:20px}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--raise);border:1px solid var(--line);border-radius:7px;padding:6px 13px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--dim)}
+button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600;padding:11px 16px;width:100%}
+button.link{background:none;border:0;padding:2px 4px;color:var(--dim);text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.drop{display:block;border:2px dashed var(--line);border-radius:10px;padding:26px 16px;text-align:center;cursor:pointer}
+.drop.over,.drop:hover{border-color:var(--accent)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop:focus-within{outline:2px solid var(--accent)}
+.dim{color:var(--dim)}.small{font-size:13px}
+.bar{height:8px;background:var(--raise);border-radius:4px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.row{display:flex;align-items:center;gap:10px}
+.row>.grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.demo{padding:4px 0}
+.demo button.pick{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[aria-pressed=true]{border-color:var(--accent)!important;box-shadow:inset 0 0 0 1px var(--accent)}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.players button{text-align:left;padding:9px 12px}
+.players b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.round{border-top:1px solid var(--line);padding:12px 0}
+.round.none{opacity:.6}
+.round h3{font-size:15px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.round h3 span{font-weight:400}
+.pick{display:flex;gap:10px;align-items:center;padding:6px 8px;margin:0 0 6px;border:1px solid var(--line);border-radius:7px;cursor:pointer}
+.pick:hover{border-color:var(--dim)}
+.pick.on{border-color:var(--accent)}
+.pick b{overflow-wrap:anywhere}
+.pick .big{color:var(--accent)}
+.feed{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1px 16px;font-size:13px}
+.feed li{padding:2px 6px;border-left:3px solid transparent;overflow-wrap:anywhere}
+.feed li.in{border-color:var(--accent);background:var(--raise)}
+.t2{color:#e5c063}.t3{color:#86b7ee}
+input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px}
+.field{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0}
+.field select,.field input[type=number]{background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:168px}
+.total{border-top:1px solid var(--line);margin:12px 0;padding-top:12px}
+.note{border-left:3px solid var(--bad);background:var(--raise);padding:10px 14px;margin-bottom:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.job{border-top:1px solid var(--line);padding:14px 0}
+.job:first-child{border:0;padding-top:0}.job:last-child{padding-bottom:0}
+.err{color:var(--bad);white-space:pre-wrap;overflow-wrap:anywhere}
+.ok{color:var(--good)}
+video{width:100%;max-height:560px;background:#000;border-radius:8px;margin-top:10px;display:block}
+.files{margin-top:8px}.files .row{padding:3px 0}
+a{color:var(--accent)}
+a.button{display:inline-block;background:var(--accent);color:var(--on-accent);font-weight:600;padding:11px 18px;border-radius:7px;text-decoration:none}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
+.two h3{font-size:15px;margin:8px 0}
+.two ol{padding-left:20px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>CS2 Fragmovie</h1><p>Demonu at, sahneleri seç, videonu al. Demoların ve videoların bilgisayarında kalır.</p></header>
+<div id="notes" role="alert"></div>
+
+<section id="connect" hidden aria-live="polite">
+  <h2 id="connectTitle">Programa bağlanılıyor…</h2>
+  <div id="connectBody"></div>
+</section>
+<div id="app" hidden>
+<div class="cols">
+<main>
+  <section>
+    <h2>Demo</h2>
+    <label class="drop" id="drop"><input type="file" id="file" accept=".dem,.zst,.gz,.bz2">
+      <strong>Demoyu buraya sürükle ya da tıklayıp seç</strong><br><span class="dim small">.dem, .dem.zst, .dem.gz, .dem.bz2</span></label>
+    <div id="upload" hidden><div class="bar"><i></i></div><span class="small dim" id="uploadText" role="status"></span></div>
+    <div id="demos" style="margin-top:12px"></div>
+  </section>
+  <section id="playerBox" hidden><h2 id="playerTitle">Oyuncu</h2><div id="players" class="players"></div></section>
+  <section id="sceneBox" hidden>
+    <h2>Ne çekilsin?</h2>
+    <div class="chips" id="types"></div>
+    <p class="small dim" id="typeHelp"></p>
+    <div class="row" style="margin:14px 0 6px;flex-wrap:wrap"><h2 class="grow" style="margin:0">Roundlar</h2>
+      <label class="small dim"><input type="checkbox" id="hideEmpty"> Sahnesi olmayanları gizle</label>
+      <button id="all">Hepsini seç</button><button id="none">Seçimi kaldır</button></div>
+    <div id="rounds"></div>
+  </section>
+</main>
+
+<aside>
+  <section id="settings">
+    <h2>Ayarlar</h2>
+    <div class="field"><label for="mode">Çıktı</label><select id="mode"><option value="fragmovie">Tek film</option><option value="individual_clips">Her sahne ayrı</option></select></div>
+    <div class="field"><label for="pre">Kill öncesi (sn)</label><input type="number" id="pre" min="0" max="60" step="0.5"></div>
+    <div class="field"><label for="post">Kill sonrası (sn)</label><input type="number" id="post" min="0" max="60" step="0.5"></div>
+    <div class="field"><label for="gap">Uzun boşluğu kes (sn)</label><input type="number" id="gap" min="0" max="60" step="0.5" title="Aynı rounddaki iki kill arası bundan uzunsa aradaki boşluk kesilir; sahne yine tektir"></div>
+    <div class="field"><label for="pov">Rakip gözünden ölüm</label><select id="pov"><option value="off">Yok</option><option value="1">En iyi 1</option><option value="2">En iyi 2</option><option value="3">En iyi 3</option><option value="5">En iyi 5</option><option value="0">Her sahnede</option></select></div>
+    <div class="field" id="deathRow"><label for="deaths">Kendi ölümleri de ekle</label><input type="checkbox" id="deaths"></div>
+    <div class="field"><label for="voice">Oyuncu konuşmaları</label><select id="voice"><option value="team_only">Yalnız takım</option><option value="both">Herkes</option><option value="none">Kapalı</option></select></div>
+    <div class="field"><label for="hud">Ekran</label><select id="hud"><option value="clean_fragmovie">Temiz, killfeed var</option><option value="full_hud">Tam HUD</option></select></div>
+    <div class="field"><label for="res">Çözünürlük</label><select id="res"><option value="1920x1080">1920x1080</option><option value="1280x720">1280x720</option><option value="1280x960">1280x960 (4:3)</option><option value="1280x960s">4:3 uzatılmış</option></select></div>
+    <div class="field"><label for="size">Dosya boyutu</label><select id="size"><option value="16">Büyük, en iyi kalite</option><option value="23">Orta</option><option value="29">Küçük, paylaşmalık</option></select></div>
+    <div class="field" id="fadeRow"><label for="fade">Sahne geçişi</label><select id="fade"><option value="0.3">Yumuşak</option><option value="0">Düz kesme</option></select></div>
+    <div class="total" id="total" role="status">Önce bir demo ve oyuncu seç.</div>
+    <button class="main" id="make" disabled>Videoyu çıkar</button>
+    <p class="small dim" style="margin:10px 0 0">Kayıt sırasında CS2 açılır ve kendisi kapanır. O sırada oyun penceresini kapatma.</p>
+  </section>
+</aside>
+</div>
+<section id="jobBox" hidden><h2>Videoların</h2><div id="jobs"></div></section>
+</div>
+</div>
+
+<script>
+'use strict';
+// Sayfa bilgisayardaki programdan açıldıysa onunla aynı adreste, internetten açıldıysa 127.0.0.1'de konuşur.
+const LOCAL = ['127.0.0.1', 'localhost'].includes(location.hostname);
+const BASE = LOCAL ? '' : 'http://127.0.0.1:8777';
+const NEEDS = 2; // web.py içindeki VERSION ile aynı olmalı
+const $ = id => document.getElementById(id);
+// Oyuncu adları demodan gelir: metin her zaman textContent ile yazılır.
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k.startsWith('aria') || k === 'for' ? e.setAttribute(k, v) : (e[k] = v);
+  e.append(...kids.filter(x => x !== null && x !== undefined));
+  return e;
+}
+async function api(path, method = 'GET', body) {
+  let r;
+  try {
+    r = await fetch(BASE + '/api/' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+  } catch { throw new Error('Programa ulaşılamıyor.'); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Bir hata oluştu.');
+  return data;
+}
+const size = b => b > 1e9 ? (b / 1e9).toFixed(2).replace('.', ',') + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB';
+const time = s => { s = Math.round(s); return s < 60 ? s + ' sn' : Math.floor(s / 60) + ' dk' + (s % 60 ? ' ' + s % 60 + ' sn' : ''); };
+
+let demo = null, player = null, rounds = [], blocks = [], off = new Set(), fresh = true, type = 'kills1', planNo = 0, system = [], message = '';
+function notes() {
+  $('notes').replaceChildren(...[...system, message].filter(Boolean).map(t => el('div', { className: 'note', textContent: t })));
+}
+const fail = e => { message = e.message; notes(); };
+const clear = () => { message = ''; notes(); };
+
+/* ---- demo ---- */
+async function loadDemos() {
+  const list = await api('demos');
+  $('demos').replaceChildren(...list.map(d => el('div', { className: 'demo row' },
+    el('button', { className: 'pick', textContent: d.id, title: d.id, 'aria-pressed': String(d.id === demo), onclick: () => pickDemo(d.id) }),
+    el('span', { className: 'small dim', textContent: size(d.size) }),
+    el('button', { className: 'link', textContent: 'Sil', 'aria-label': d.id + ' demosunu sil', onclick: async () => {
+      if (!confirm('Bu demo ve ham kayıtları silinsin mi? Bitmiş videoların kalır.\n\n' + d.id)) return;
+      try { await api('demos/' + d.id, 'DELETE'); if (demo === d.id) reset(); await loadDemos(); } catch (e) { fail(e); }
+    } }))));
+}
+function reset() { demo = player = null; rounds = []; blocks = []; $('playerBox').hidden = $('sceneBox').hidden = true; $('make').disabled = true; $('total').textContent = 'Önce bir demo ve oyuncu seç.'; }
+async function pickDemo(id) {
+  reset(); clear(); demo = id; planNo++;
+  await loadDemos();
+  $('playerBox').hidden = false; $('playerTitle').textContent = 'Demo okunuyor…'; $('players').replaceChildren();
+  try {
+    const d = await api('demos/' + id + '/players');
+    if (demo !== id) return;
+    rounds = d.rounds;
+    $('playerTitle').textContent = 'Kimin için? (' + d.map + ')';
+    const everyone = el('button', { 'aria-pressed': 'false', onclick: ev => pickPlayer('*', ev.currentTarget) },
+      el('b', { textContent: 'Herkes' }), el('span', { className: 'small dim', textContent: 'Tüm roundlar, tüm killer' }));
+    $('players').replaceChildren(everyone, ...d.players.map(p => el('button', { 'aria-pressed': 'false', onclick: ev => pickPlayer(p.steam_id64, ev.currentTarget) },
+      el('b', { textContent: p.name }), el('span', { className: 'small dim', textContent: `${p.kills} kill, ${p.deaths} ölüm, ${p.headshots} HS` }))));
+    everyone.click();
+  } catch (e) { if (demo === id) { $('playerBox').hidden = true; fail(e); } }
+}
+function upload(file) {
+  clear();
+  const x = new XMLHttpRequest(), bar = $('upload').querySelector('i');
+  $('upload').hidden = false; $('file').disabled = true;
+  x.upload.onprogress = e => { bar.style.width = 100 * e.loaded / e.total + '%';
+    $('uploadText').textContent = e.loaded < e.total ? `Yükleniyor: ${size(e.loaded)} / ${size(e.total)}` : 'Demo açılıyor…'; };
+  x.onloadend = async () => {
+    $('upload').hidden = true; $('file').disabled = false; $('file').value = '';
+    let d = {}; try { d = JSON.parse(x.responseText); } catch {}
+    if (x.status === 200) await pickDemo(d.id); else fail(new Error(d.detail || 'Demo yüklenemedi.'));
+  };
+  x.open('PUT', BASE + '/api/demos?name=' + encodeURIComponent(file.name)); x.send(file);
+}
+$('file').onchange = e => e.target.files[0] && upload(e.target.files[0]);
+for (const t of ['dragover', 'dragleave', 'drop']) addEventListener(t, e => {
+  e.preventDefault(); $('drop').classList.toggle('over', t === 'dragover');
+  if (t === 'drop' && e.dataTransfer.files[0] && !$('file').disabled) upload(e.dataTransfer.files[0]);
+});
+
+/* ---- sahneler ve ayarlar ---- */
+const TYPES = {
+  kills1: ['Tüm killer', 1, 'Aynı rounddaki killer tek sahnedir; aralarındaki uzun boşluklar kesilir. Herkes seçiliyken her round, kill sırasıyla ve killeri alanın gözünden çekilir.'],
+  kills3: ['3K ve üstü', 3, 'Bir oyuncunun en az 3 kill aldığı roundlar.'],
+  kills4: ['4K ve üstü', 4, 'Bir oyuncunun en az 4 kill aldığı roundlar (4K ve ACE).'],
+  entry_kills: ['Entry killer', 1, 'Roundun ilk killinin alındığı anlar.'],
+  entry_attempts: ['Entry denemeleri', 1, 'Roundun ilk düellosu, kazanılsa da kaybedilse de.'],
+  clutches: ['Clutchlar', 1, 'Oyuncunun takımında tek kaldığı roundlar, alınsa da kaybedilse de. Tek kaldığı andan sona kadar kesintisiz çekilir.'],
+};
+$('types').append(...Object.entries(TYPES).map(([key, [name]]) => {
+  const b = el('button', { textContent: name, onclick: () => { type = key; showType(); restart(); } });
+  b.dataset.type = key;
+  return b;
+}));
+function showType() {
+  for (const b of $('types').children) b.setAttribute('aria-pressed', String(b.dataset.type === type));
+  $('typeHelp').textContent = TYPES[type][2];
+  $('deathRow').hidden = !type.startsWith('kills') || player === '*';
+}
+// Yeni oyuncu ya da tür: herkes seçiliyse seçim boş başlar, yoksa film bir saati bulurdu.
+function restart() { off = new Set(); fresh = true; blocks = []; plan(); }
+function settings() {
+  const res = $('res').value, pov = $('pov').value;
+  return {
+    clips: { pre_kill_seconds: +$('pre').value, post_kill_seconds: +$('post').value, multi_kill_gap_seconds: +$('gap').value, include_deaths: $('deaths').checked && !$('deathRow').hidden,
+      scene_type: type.startsWith('kills') ? 'kills' : type, min_round_kills: TYPES[type][1] },
+    opponent_pov: { add_opponent_pov_after_kill: pov !== 'off', opponent_pov_max_count: pov === 'off' ? 0 : +pov },
+    voice_mode: $('voice').value, hud_mode: $('hud').value,
+    video: { resolution: res.replace('s', ''), stretch_to_16_9: res.endsWith('s'), output_cq: +$('size').value },
+    output_mode: $('mode').value, transition_seconds: +$('fade').value };
+}
+function pickPlayer(id, button) {
+  clear(); player = id;
+  for (const b of $('players').children) b.setAttribute('aria-pressed', String(b === button));
+  showType(); restart();
+}
+const chosen = () => blocks.filter(b => !off.has(b.id)).map(b => b.id);
+async function plan() {
+  if (!demo || !player) return;
+  const no = ++planNo;
+  $('make').disabled = true; $('total').textContent = 'Hesaplanıyor…';
+  try {
+    // Hariç tutulan sahnelerin kimlikleri ayar değişince de geçerli kalır.
+    const none = fresh && player === '*';
+    let d = await api(`demos/${demo}/plan`, 'POST', { player, settings: settings(), only: none ? [] : fresh ? null : chosen() });
+    if (no !== planNo) return;
+    const before = blocks.map(b => b.id).join();
+    blocks = d.blocks;
+    if (none) off = new Set(blocks.map(b => b.id));
+    else if (!fresh && blocks.map(b => b.id).join() !== before) {
+      d = await api(`demos/${demo}/plan`, 'POST', { player, settings: settings(), only: chosen() });
+      if (no !== planNo) return;
+    }
+    fresh = false;
+    clear(); draw(d);
+  } catch (e) { if (no === planNo) { fail(e); $('total').textContent = 'Ayarları kontrol et.'; } }
+}
+let timer; const later = () => { planNo++; $('make').disabled = true; clearTimeout(timer); timer = setTimeout(plan, 250); };
+function sceneName(b) {
+  const who = b.owner?.name;
+  if (!b.owner) return ['Tüm round', `${b.kills.length} kill`, ''];
+  if (b.label.startsWith('1v')) return [who, b.label + ' clutch', b.won === null ? '' : b.won ? 'aldı' : 'kaybetti'];
+  if (b.label === 'entry') return [who, 'entry', b.won ? 'aldı' : 'öldü'];
+  return [who, b.label === 'death' ? 'ölümü' : b.label, ''];
+}
+const killKey = k => k.tick + ':' + k.victim.steam_id64 + ':' + k.victim.user_id;
+function feedLine(k, picked) {
+  const name = (p, team) => el('span', { className: 't' + team, textContent: p.name });
+  const how = ` ${k.weapon || '?'}${k.headshot ? ' (HS)' : ''} `;
+  return el('li', { className: picked.has(killKey(k)) ? 'in' : '' },
+    ...(k.attacker && k.attacker.steam_id64 + k.attacker.user_id !== k.victim.steam_id64 + k.victim.user_id
+      ? [name(k.attacker, k.attacker_team), el('span', { className: 'dim', textContent: how }), name(k.victim, k.victim_team)]
+      : [name(k.victim, k.victim_team), el('span', { className: 'dim', textContent: ' öldü' + (k.weapon && k.weapon !== 'world' ? ` (${k.weapon})` : '') })]));
+}
+function draw(d) {
+  const info = new Map(d.chosen.map(c => [c.id, c]));
+  const focused = document.activeElement?.dataset?.scene;
+  $('sceneBox').hidden = false;
+  const views = rounds.map(r => {
+    const scenes = blocks.filter(b => b.round === r.round && b.round_start_tick === r.start_tick);
+    const picked = new Set(scenes.filter(b => !off.has(b.id)).flatMap(b => [...b.kills, ...(b.death ? [b.death] : [])].map(killKey)));
+    if (!scenes.length && $('hideEmpty').checked) return null;
+    return el('div', { className: 'round' + (scenes.length ? '' : ' none') },
+      el('h3', {}, 'Round ' + r.round,
+        r.winner ? el('span', { className: 'small t' + r.winner, textContent: (r.winner === 2 ? 'T' : 'CT') + ' kazandı' }) : null,
+        el('span', { className: 'small dim', textContent: r.feed.length + ' ölüm' })),
+      ...scenes.map(b => {
+        const on = !off.has(b.id), c = info.get(b.id), [who, what, result] = sceneName(b);
+        const box = el('input', { type: 'checkbox', checked: on, onchange: () => { on ? off.add(b.id) : off.delete(b.id); later(); } });
+        box.dataset.scene = b.id;
+        return el('label', { className: 'pick' + (on ? ' on' : '') }, box,
+          el('span', { className: 'grow', style: 'flex:1' }, el('b', { textContent: who + ' ' }), el('b', { className: 'big', textContent: what }),
+            result ? ' ' + result : '', c?.povs.length ? el('span', { className: 'small dim', textContent: ' + rakip gözünden' }) : null),
+          el('span', { className: 'dim small', textContent: Math.round((c || b).seconds) + ' sn' }));
+      }),
+      el('ul', { className: 'feed' }, ...r.feed.map(k => feedLine(k, picked))));
+  }).filter(Boolean);
+  if (!blocks.length) views.unshift(el('p', { className: 'dim', textContent: 'Bu seçimde sahne yok. Başka bir oyuncu ya da tür dene.' }));
+  $('rounds').replaceChildren(...views);
+  if (focused) [...$('rounds').querySelectorAll('input')].find(x => x.dataset.scene === focused)?.focus();
+  const n = d.chosen.length;
+  $('total').textContent = n ? `${n} sahne, ${time(d.seconds)} video. Hazırlanması yaklaşık ${Math.max(1, Math.round(d.work_seconds / 60))} dakika.` : 'En az bir sahne seç.';
+  for (const w of d.warnings) $('total').append(el('div', { className: 'small dim', textContent: w }));
+  $('make').disabled = !n;
+  last = d;
+}
+let last = null;
+$('hideEmpty').onchange = () => last && draw(last);
+$('all').onclick = () => { off.clear(); later(); };
+$('none').onclick = () => { off = new Set(blocks.map(b => b.id)); later(); };
+$('settings').addEventListener('input', () => { $('fadeRow').hidden = $('mode').value !== 'fragmovie'; if (player) later(); });
+$('make').onclick = async () => {
+  $('make').disabled = true;
+  try { await api('jobs', 'POST', { demo, player, settings: settings(), only: chosen() }); await loadJobs(); $('jobBox').scrollIntoView({ behavior: 'smooth' }); }
+  catch (e) { fail(e); }
+  $('make').disabled = false;
+};
+
+/* ---- videolar ---- */
+const drawn = new Map();
+const jobUrl = (j, f) => `${BASE}/api/jobs/${encodeURIComponent(j.id)}/files/` + f.path.split('/').map(encodeURIComponent).join('/');
+function jobView(j) {
+  const act = (name, text, method = 'POST') => el('button', { textContent: text, onclick: async ev => {
+    if (name === 'delete' && !confirm('Bu video silinsin mi?')) return;
+    if (name === 'cancel' && !confirm('İptal edilsin mi? CS2 kapatılır, biten sahneler saklanır.')) return;
+    ev.target.disabled = true;
+    try { await api('jobs/' + encodeURIComponent(j.id) + (method === 'POST' ? '/' + name : ''), method); } catch (e) { fail(e); }
+    await loadJobs().catch(fail); ev.target.disabled = false;
+  } });
+  const head = el('div', { className: 'row' },
+    el('div', { className: 'grow' }, el('b', { textContent: j.player }), ` ${j.map}, ${j.type ? j.type.toLocaleLowerCase('tr') + ', ' : ''}${j.scenes} sahne, ${time(j.seconds)}`,
+      el('div', { className: 'small dim', textContent: new Date(j.created * 1000).toLocaleString('tr-TR') })));
+  const box = el('div', { className: 'job' }, head);
+  if (j.state === 'queued' || j.state === 'running') {
+    head.append(act('cancel', 'İptal'));
+    box.append(el('div', { className: 'bar' }, Object.assign(el('i'), { style: `width:${j.total ? 100 * j.done / j.total : 0}%` })),
+      el('span', { className: 'small', textContent: j.stage + (j.total ? ` (${j.done}/${j.total})` : '') }));
+  } else if (j.state === 'done') {
+    head.append(act('reveal', 'Klasörü aç'), act('delete', 'Sil', 'DELETE'));
+    if (j.warning) box.append(el('div', { className: 'err small', textContent: j.warning }));
+    if (j.files.length) {
+      const video = el('video', { controls: true, preload: 'metadata', src: jobUrl(j, j.files[0]) });
+      box.append(video, el('div', { className: 'files' }, ...j.files.map(f => el('div', { className: 'row' },
+        j.files.length > 1 ? el('button', { textContent: 'İzle', 'aria-label': f.name + ' izle', onclick: () => { video.src = jobUrl(j, f); video.play(); } }) : null,
+        el('span', { className: 'grow', textContent: f.name, title: f.name }), el('span', { className: 'small dim', textContent: size(f.size) }),
+        el('a', { href: jobUrl(j, f) + '?download=true', textContent: 'İndir', 'aria-label': f.name + ' indir' })))));
+    } else box.append(el('div', { className: 'err small', textContent: 'Video dosyası klasörde bulunamadı.' }));
+  } else {
+    head.append(act('retry', j.state === 'cancelled' ? 'Devam et' : 'Tekrar dene'), act('delete', 'Sil', 'DELETE'));
+    box.append(j.state === 'cancelled' ? el('div', { className: 'dim small', textContent: 'İptal edildi.' }) : el('div', { className: 'err small', textContent: j.error }));
+  }
+  return box;
+}
+async function loadJobs() {
+  const list = await api('jobs');
+  $('jobBox').hidden = !list.length;
+  // Yalnız değişen iş yeniden çizilir; yoksa izlenen video her saniye başa dönerdi.
+  const keep = new Set(list.map(j => j.id));
+  for (const [id, d] of drawn) if (!keep.has(id)) { d.node.remove(); drawn.delete(id); }
+  list.forEach((j, i) => {
+    const key = JSON.stringify({ ...j, log: 0 }), old = drawn.get(j.id);
+    let node = old?.node;
+    if (old?.key !== key) { node = jobView(j); old ? old.node.replaceWith(node) : 0; drawn.set(j.id, { key, node }); }
+    if ($('jobs').children[i] !== node) $('jobs').insertBefore(node, $('jobs').children[i] || null);
+  });
+  const run = list.find(j => j.state === 'running');
+  document.title = run ? `${run.stage}${run.total ? ` ${run.done}/${run.total}` : ''} · CS2 Fragmovie` : 'CS2 Fragmovie';
+}
+let lost = false;
+async function poll() {
+  try { await loadJobs(); if (lost) { lost = false; $('connect').hidden = true; } }
+  catch (e) { if (!lost) { lost = true; ask('Programa ulaşılamıyor', startButton()); scrollTo(0, 0); } }
+  setTimeout(poll, 1500);
+}
+
+async function start() {
+  $('app').hidden = false;
+  try {
+    $('demos').textContent = 'Yükleniyor…';
+    const s = await api('status');
+    system = s.problems; notes();
+    const c = s.settings;
+    $('mode').value = c.output_mode; $('pre').value = c.clips.pre_kill_seconds; $('post').value = c.clips.post_kill_seconds;
+    $('gap').value = c.clips.multi_kill_gap_seconds; $('deaths').checked = c.clips.include_deaths;
+    $('voice').value = c.voice_mode; $('hud').value = c.hud_mode;
+    $('pov').value = c.opponent_pov.add_opponent_pov_after_kill ? String(c.opponent_pov.opponent_pov_max_count) : 'off';
+    if (!$('pov').value) $('pov').value = '2';
+    $('fadeRow').hidden = c.output_mode !== 'fragmovie';
+    await loadDemos(); // ayarlar dolmadan demo seçilemesin
+  } catch (e) { fail(e); }
+  poll();
+}
+
+/* ---- bilgisayardaki programa bağlanma ---- */
+function ask(title, ...body) {
+  $('connect').hidden = false; $('connectTitle').textContent = title; $('connectBody').replaceChildren(...body);
+}
+const p = (...x) => el('p', {}, ...x);
+// KUR.bat'ın kaydettiği adres; Windows programı arka planda açar.
+function startButton() {
+  const hint = el('p', { className: 'small dim', hidden: true, textContent: 'Tarayıcı sorarsa “Aç” de. 15 saniyede bağlanmadıysa program bu bilgisayarda kurulu değildir; önce indirip kur.' });
+  return el('div', {}, el('button', { textContent: 'Programı başlat', style: 'background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600;padding:10px 18px',
+    onclick: () => { location.href = 'cs2fragmovie://baslat'; hint.hidden = false; } }), hint);
+}
+async function connect() {
+  const site = LOCAL ? {} : await fetch('site.json').then(r => r.json()).catch(() => ({}));
+  const download = site.download
+    ? el('a', { className: 'button', href: site.download, textContent: 'Programı indir (yaklaşık 260 MB)' })
+    : 'Kurulum dosyasını (CS2-Fragmovie-Kur.exe) siteyi sana gönderenden iste.';
+  let shown = '';
+  for (;;) {
+    let hello = null;
+    try { hello = await (await fetch(BASE + '/api/merhaba')).json(); } catch {}
+    const state = !hello ? 'kapalı' : hello.version < NEEDS ? 'eski' : !hello.allowed ? 'izinsiz' : 'hazır';
+    if (state === 'hazır') { $('connect').hidden = true; return start(); }
+    if (state !== shown) {
+      shown = state;
+      if (state === 'kapalı') ask('Videoyu senin bilgisayarın çıkarır',
+        p('Programı bir kez kur, açık kalsın; demonu bu sayfaya yükle. Demon ve videon bilgisayarından çıkmaz.'),
+        el('div', { className: 'two' },
+          el('div', {}, el('h3', { textContent: 'İlk kez geldim' }), p(download),
+            el('ol', { className: 'small' },
+              el('li', { textContent: 'İnen dosyayı aç, “Kur”a bas.' }),
+              el('li', { textContent: 'Windows “bilgisayarınızı korudu” derse: Ek bilgi > Yine de çalıştır. Program imzasız olduğu için sorar.' }),
+              el('li', { textContent: 'Kurulum bitince bu sayfaya dön; kendiliğinden bağlanır.' }))),
+          el('div', {}, el('h3', { textContent: 'Program kurulu' }), startButton())),
+        el('p', { className: 'small dim', textContent: 'Windows 10/11, NVIDIA ekran kartı ve Steam’de CS2 gerekir. Chrome ya da Edge kullan; tarayıcı yerel ağa ya da bu cihazdaki uygulamalara erişim izni sorarsa izin ver.' }));
+      else if (state === 'eski') ask('Programın eski sürümü açık', p('Yeni sürümü indirip kur. Demoların ve videoların kalır. Eski siyah pencere açıksa önce onu kapat.'), p(download));
+      else ask('Program bulundu, bir kez izin vermen gerekiyor',
+        p('Açılan sekmede sitenin adresini kontrol edip izin ver, sonra buraya dön.'),
+        el('button', { textContent: 'İzin sayfasını aç', onclick: () => open(BASE + '/izin?site=' + encodeURIComponent(location.origin), '_blank', 'noopener') }));
+    }
+    await new Promise(r => setTimeout(r, 2500));
+  }
+}
+connect();
+</script>
+</body>
+</html>
