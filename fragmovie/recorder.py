@@ -33,6 +33,7 @@ from .takes import (
     ffmpeg_tools,
     is_complete,
     list_takes,
+    record_fps,
 )
 
 TEMPLATE = Path(__file__).with_name("ingame.js")
@@ -65,13 +66,24 @@ def voice_commands(user_ids: tuple[int, ...] | None) -> list[str]:
 def setup_commands(config: dict[str, Any]) -> list[str]:
     """Demo açıldıktan sonra bir kez çalışır (sv_cheats demo yüklenince sıfırlanır)."""
     clean = config["hud_mode"] == "clean_fragmovie"
+    hud = config["hud"]
+    if hud["crosshair_code"]:
+        crosshair = ["cl_show_observer_crosshair 0", f"apply_crosshair_code {hud['crosshair_code']}"]
+    else:
+        crosshair = ["cl_show_observer_crosshair 2"]
     return [
         "sv_cheats 1",
         f"cl_draw_only_deathnotices {int(clean)}",
-        "cl_show_observer_crosshair 2",
-        "spec_show_xray 0",
-        "cl_demo_predict 0",
-        "cl_trueview_show_status 0",
+        *crosshair,
+        f"spec_show_xray {int(hud['xray'])}",
+        f"cl_drawhud_force_radar {0 if hud['radar'] else -1}",
+        f"cl_hud_radar_scale {hud['radar_scale']}",
+        f"hud_scaling {hud['scale']}",
+        f"cl_hud_color {hud['color']}",
+        f"cl_teamcounter_playercount_instead_of_avatars {int(hud['player_count'])}",
+        f"tv_nochat {int(not hud['text_chat'])}",
+        f"cl_demo_predict {int(hud['trueview'])}",
+        f"cl_trueview_show_status {int(hud['trueview_status'])}",
         "r_show_build_info 0",
         "cl_hud_telemetry_frametime_show 0",
         "cl_hud_telemetry_ping_show 0",
@@ -84,7 +96,7 @@ def setup_commands(config: dict[str, Any]) -> list[str]:
         "engine_no_focus_sleep 0",
         "mirv_streams record screen enabled 1",
         "mirv_streams record startMovieWav 1",
-        f"mirv_streams record fps {config['video']['fps']}",
+        f"mirv_streams record fps {record_fps(config['video'])}",
     ]
 
 

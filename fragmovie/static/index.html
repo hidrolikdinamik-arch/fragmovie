@@ -55,6 +55,8 @@ button.link{background:none;border:0;padding:2px 4px;color:var(--dim);text-decor
 input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px}
 .field{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0}
 .field select,.field input[type=number]{background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:168px}
+.field input[type=text]{background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:168px}
+details{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}summary{cursor:pointer;padding:4px 0}
 .total{border-top:1px solid var(--line);margin:12px 0;padding-top:12px}
 .note{border-left:3px solid var(--bad);background:var(--raise);padding:10px 14px;margin-bottom:16px;white-space:pre-wrap;overflow-wrap:anywhere}
 .job{border-top:1px solid var(--line);padding:14px 0}
@@ -113,10 +115,29 @@ a.button{display:inline-block;background:var(--accent);color:var(--on-accent);fo
     <div class="field"><label for="pov">Rakip gözünden ölüm</label><select id="pov"><option value="off">Yok</option><option value="1">En iyi 1</option><option value="2">En iyi 2</option><option value="3">En iyi 3</option><option value="5">En iyi 5</option><option value="0">Her sahnede</option></select></div>
     <div class="field" id="deathRow"><label for="deaths">Kendi ölümleri de ekle</label><input type="checkbox" id="deaths"></div>
     <div class="field"><label for="voice">Oyuncu konuşmaları</label><select id="voice"><option value="team_only">Yalnız takım</option><option value="both">Herkes</option><option value="none">Kapalı</option></select></div>
-    <div class="field"><label for="hud">Ekran</label><select id="hud"><option value="clean_fragmovie">Temiz, killfeed var</option><option value="full_hud">Tam HUD</option></select></div>
+    <div class="field"><label for="hud">Ekran</label><select id="hud"><option value="full_hud">Tam HUD</option><option value="clean_fragmovie">Temiz, killfeed var</option></select></div>
+    <div id="hudOnly">
+      <div class="field"><label for="radar">Radar (sol üstte)</label><input type="checkbox" id="radar"></div>
+      <div class="field" id="radarRow"><label for="radarScale">Radar boyutu (0,8-1,3)</label><input type="number" id="radarScale" min="0.8" max="1.3" step="0.05"></div>
+    </div>
+    <div class="field"><label for="xray">X-Ray (duvar arkası)</label><input type="checkbox" id="xray"></div>
+    <div class="field"><label for="showName">Oyuncunun adını yaz</label><input type="checkbox" id="showName"></div>
+    <div class="field"><label for="fps">Video FPS</label><select id="fps"><option>120</option><option>90</option><option>60</option></select></div>
     <div class="field"><label for="res">Çözünürlük</label><select id="res"><option value="1920x1080">1920x1080</option><option value="1280x720">1280x720</option><option value="1280x960">1280x960 (4:3)</option><option value="1280x960s">4:3 uzatılmış</option></select></div>
     <div class="field"><label for="size">Dosya boyutu</label><select id="size"><option value="16">Büyük, en iyi kalite</option><option value="23">Orta</option><option value="29">Küçük, paylaşmalık</option></select></div>
     <div class="field" id="fadeRow"><label for="fade">Sahne geçişi</label><select id="fade"><option value="0.3">Yumuşak</option><option value="0">Düz kesme</option></select></div>
+    <details><summary>Diğer görüntü ayarları</summary>
+      <div class="field"><label for="blur">Hareket bulanıklığı</label><select id="blur"><option value="1">Yok</option><option value="2">2x (kayıt 2 kat uzar)</option><option value="3">3x (kayıt 3 kat uzar)</option><option value="4">4x (kayıt 4 kat uzar)</option></select></div>
+      <div id="hudMore">
+        <div class="field"><label for="hudScale">HUD boyutu</label><select id="hudScale"><option value="1">Normal</option><option value="0.9">0,9</option><option value="0.8">0,8</option><option value="0.7">0,7</option><option value="0.6">0,6</option><option value="0.5">0,5</option></select></div>
+        <div class="field"><label for="hudColor">HUD rengi</label><select id="hudColor"></select></div>
+        <div class="field"><label for="count">Üstte avatar yerine oyuncu sayısı</label><input type="checkbox" id="count"></div>
+        <div class="field"><label for="chat">Yazılı sohbet</label><input type="checkbox" id="chat"></div>
+      </div>
+      <div class="field"><label for="cross">Crosshair kodu</label><input type="text" id="cross" placeholder="Boşsa oyuncununki" title="CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx" autocomplete="off" spellcheck="false"></div>
+      <div class="field"><label for="tv">TrueView (takılma yapabilir)</label><input type="checkbox" id="tv"></div>
+      <div class="field"><label for="tvStatus">TrueView durumunu göster</label><input type="checkbox" id="tvStatus"></div>
+    </details>
     <div class="total" id="total" role="status">Önce bir demo ve oyuncu seç.</div>
     <button class="main" id="make" disabled>Videoyu çıkar</button>
     <p class="small dim" style="margin:10px 0 0">Kayıt sırasında CS2 açılır ve kendisi kapanır. O sırada oyun penceresini kapatma.</p>
@@ -132,7 +153,7 @@ a.button{display:inline-block;background:var(--accent);color:var(--on-accent);fo
 // Sayfa bilgisayardaki programdan açıldıysa onunla aynı adreste, internetten açıldıysa 127.0.0.1'de konuşur.
 const LOCAL = ['127.0.0.1', 'localhost'].includes(location.hostname);
 const BASE = LOCAL ? '' : 'http://127.0.0.1:8777';
-const NEEDS = 2; // web.py içindeki VERSION ile aynı olmalı
+const NEEDS = 3; // web.py içindeki VERSION ile aynı olmalı
 const $ = id => document.getElementById(id);
 // Oyuncu adları demodan gelir: metin her zaman textContent ile yazılır.
 function el(tag, props = {}, ...kids) {
@@ -228,14 +249,22 @@ function showType() {
 }
 // Yeni oyuncu ya da tür: herkes seçiliyse seçim boş başlar, yoksa film bir saati bulurdu.
 function restart() { off = new Set(); fresh = true; blocks = []; plan(); }
+$('hudColor').append(...['Takım rengi', 'Beyaz', 'Parlak beyaz', 'Açık mavi', 'Mavi', 'Mor', 'Kırmızı', 'Turuncu', 'Sarı', 'Yeşil', 'Su yeşili', 'Pembe', 'Oyuncu rengi'].map((t, i) => el('option', { value: i, textContent: t })));
+function showRows() {
+  $('fadeRow').hidden = $('mode').value !== 'fragmovie';
+  $('hudOnly').hidden = $('hudMore').hidden = $('hud').value !== 'full_hud';
+  $('radarRow').hidden = !$('radar').checked;
+}
 function settings() {
   const res = $('res').value, pov = $('pov').value;
   return {
     clips: { pre_kill_seconds: +$('pre').value, post_kill_seconds: +$('post').value, multi_kill_gap_seconds: +$('gap').value, include_deaths: $('deaths').checked && !$('deathRow').hidden,
       scene_type: type.startsWith('kills') ? 'kills' : type, min_round_kills: TYPES[type][1] },
     opponent_pov: { add_opponent_pov_after_kill: pov !== 'off', opponent_pov_max_count: pov === 'off' ? 0 : +pov },
-    voice_mode: $('voice').value, hud_mode: $('hud').value,
-    video: { resolution: res.replace('s', ''), stretch_to_16_9: res.endsWith('s'), output_cq: +$('size').value },
+    voice_mode: $('voice').value, hud_mode: $('hud').value, show_player_name: $('showName').checked,
+    hud: { xray: $('xray').checked, radar: $('radar').checked, radar_scale: +$('radarScale').value, scale: +$('hudScale').value, color: +$('hudColor').value,
+      player_count: $('count').checked, text_chat: $('chat').checked, trueview: $('tv').checked, trueview_status: $('tvStatus').checked, crosshair_code: $('cross').value.trim() },
+    video: { resolution: res.replace('s', ''), stretch_to_16_9: res.endsWith('s'), output_cq: +$('size').value, fps: +$('fps').value, motion_blur: +$('blur').value },
     output_mode: $('mode').value, transition_seconds: +$('fade').value };
 }
 function pickPlayer(id, button) {
@@ -317,7 +346,7 @@ let last = null;
 $('hideEmpty').onchange = () => last && draw(last);
 $('all').onclick = () => { off.clear(); later(); };
 $('none').onclick = () => { off = new Set(blocks.map(b => b.id)); later(); };
-$('settings').addEventListener('input', () => { $('fadeRow').hidden = $('mode').value !== 'fragmovie'; if (player) later(); });
+$('settings').addEventListener('input', () => { showRows(); if (player) later(); });
 $('make').onclick = async () => {
   $('make').disabled = true;
   try { await api('jobs', 'POST', { demo, player, settings: settings(), only: chosen() }); await loadJobs(); $('jobBox').scrollIntoView({ behavior: 'smooth' }); }
@@ -394,7 +423,11 @@ async function start() {
     $('voice').value = c.voice_mode; $('hud').value = c.hud_mode;
     $('pov').value = c.opponent_pov.add_opponent_pov_after_kill ? String(c.opponent_pov.opponent_pov_max_count) : 'off';
     if (!$('pov').value) $('pov').value = '2';
-    $('fadeRow').hidden = c.output_mode !== 'fragmovie';
+    const h = c.hud;
+    for (const [id, on] of Object.entries({ xray: h.xray, radar: h.radar, count: h.player_count, chat: h.text_chat, tv: h.trueview, tvStatus: h.trueview_status, showName: c.show_player_name })) $(id).checked = on;
+    $('radarScale').value = h.radar_scale; $('hudScale').value = h.scale; $('hudColor').value = h.color; $('cross').value = h.crosshair_code;
+    $('fps').value = c.video.fps; $('blur').value = c.video.motion_blur;
+    showRows();
     await loadDemos(); // ayarlar dolmadan demo seçilemesin
   } catch (e) { fail(e); }
   poll();
@@ -430,7 +463,7 @@ async function connect() {
           el('div', {}, el('h3', { textContent: 'İlk kez geldim' }), p(download),
             el('ol', { className: 'small' },
               el('li', { textContent: 'İnen dosyayı aç, “Kur”a bas.' }),
-              el('li', { textContent: 'Windows “bilgisayarınızı korudu” derse: Ek bilgi > Yine de çalıştır. Program imzasız olduğu için sorar.' }),
+              el('li', { textContent: 'Windows “bilgisayarınızı korudu” derse: Ek bilgi > Yine de çalıştır. Program imzasız olduğu için sorar. Çift tıklayınca hiçbir şey olmuyorsa: dosyaya sağ tık > Özellikler > Engellemeyi kaldır.' }),
               el('li', { textContent: 'Kurulum bitince bu sayfaya dön; kendiliğinden bağlanır.' }))),
           el('div', {}, el('h3', { textContent: 'Program kurulu' }), startButton())),
         el('p', { className: 'small dim', textContent: 'Windows 10/11, NVIDIA ekran kartı ve Steam’de CS2 gerekir. Chrome ya da Edge kullan; tarayıcı yerel ağa ya da bu cihazdaki uygulamalara erişim izni sorarsa izin ver.' }));

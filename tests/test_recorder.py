@@ -7,7 +7,7 @@ import pytest
 
 from fragmovie import recorder
 from fragmovie.config import build_config
-from fragmovie.takes import Take, ToolError, list_takes
+from fragmovie.takes import Take, ToolError, list_takes, raw_dir
 
 HERE = Path(__file__).parent
 node = shutil.which("node")
@@ -101,6 +101,20 @@ def test_hud_mode(mode, value):
     assert f"cl_draw_only_deathnotices {value}" in recorder.setup_commands(build_config({"hud_mode": mode}))
 
 
+def test_screen_settings_reach_the_game_and_keep_recordings_apart(tmp_path):
+    code = "CSGO-aaaaa-bbbbb-ccccc-ddddd-eeeee"
+    default = build_config({})
+    custom = build_config({"hud": {"xray": False, "radar": False, "text_chat": False, "crosshair_code": code},
+                           "video": {"fps": 60, "motion_blur": 2}})
+    assert {"spec_show_xray 1", "cl_drawhud_force_radar 0", "cl_hud_radar_scale 1.3", "tv_nochat 0",
+            "cl_show_observer_crosshair 2", "mirv_streams record fps 120"} <= set(recorder.setup_commands(default))
+    assert {"spec_show_xray 0", "cl_drawhud_force_radar -1", "tv_nochat 1", "cl_show_observer_crosshair 0",
+            f"apply_crosshair_code {code}", "mirv_streams record fps 120"} <= set(recorder.setup_commands(custom))
+    assert raw_dir(tmp_path / "p", default) != raw_dir(tmp_path / "p", custom)
+    named = build_config({"show_player_name": False})
+    assert raw_dir(tmp_path / "p", default) == raw_dir(tmp_path / "p", named)
+
+
 @pytest.mark.parametrize("mode, expected", [("both", None), ("team_only", (0, 1)), ("none", ())])
 def test_takes_follow_voice_mode(tmp_path, mode, expected):
     target = {"steam_id64": "1", "name": "a", "user_id": 2, "spec_slot": 3}
@@ -113,7 +127,7 @@ def test_takes_follow_voice_mode(tmp_path, mode, expected):
 def test_console_commands_fit_the_engine_limit():
     # Source konsolu 512 bayttan uzun komutu keser; gerçekçi en uzun yolla denenir.
     folder = Path("D:/cs2-fragmovie/work/1-0000abcd/raw/"
-                  "1920x1080_clean_fragmovie_voice-team_only_hevc_nvenc_cq16")
+                  "1920x1080_clean_fragmovie_voice-team_only_hevc_nvenc_cq16_480fps_0123abcd")
     take = make_take(105914, 106362, 10, folder)
     assert max(map(len, recorder.take_commands(take, 100, build_config({"video": {"codec": "hevc_nvenc"}})))) < 512
 

@@ -31,6 +31,12 @@ sahneleri seç, **Videoyu çıkar**'a bas. Demoların ve videoların bilgisayar�
 
 Oyuncu yerine **Herkes** seçilirse "Tüm killer" her round'u kill sırasıyla, her kill'i alanın gözünden çeker.
 
+### Görüntü
+
+Tam HUD, radar, X-Ray, oyuncu adı, 120/90/60 FPS ve hareket bulanıklığı sitedeki ayarlardan seçilir. Rakip
+gözünden çekilen parçaların ilk 2 saniyesinde "Enemy POV" yazar. Ad ve yazılar video birleştirilirken eklenir,
+bunlar için yeniden kayıt gerekmez; FPS, HUD ve radar değişince sahneler yeniden kaydedilir.
+
 ## İnternette yayınlama (Vercel)
 
 Vercel yalnızca sayfayı barındırır. CS2, HLAE ve ekran kartı gerektiği için videoyu her kullanıcının kendi

@@ -35,16 +35,16 @@ from .config import DEFAULT_CONFIG_PATH, PROJECT_ROOT, ConfigError, build_config
 from .jobs import JobQueue
 from .library import Library
 from .parser import DemoError
-from .takes import ToolError, check_encoder, ffmpeg_tools, list_takes
+from .takes import ToolError, check_encoder, ffmpeg_tools, list_takes, record_fps
 
 IDLE_SECONDS = 600  # arka planda açılan program, sayfa bu kadar süre açık değilse kapanır
 STATIC = Path(__file__).with_name("static")
 PORT = 8777
-VERSION = 2  # static/index.html içindeki NEEDS ile aynı olmalı; API değişince ikisi de artar
-# GTX 1050 Ti'de ölçüldü: oyunun açılması ~3 dk, sonra 1 sn görüntü ~5,5 sn sürüyor.
+VERSION = 3  # static/index.html içindeki NEEDS ile aynı olmalı; API değişince ikisi de artar
+# GTX 1050 Ti'de ölçüldü: oyunun açılması ~3 dk, sonra 1 sn görüntü (120 kare) ~5,5 sn sürüyor.
 STARTUP_SECONDS, SECONDS_PER_SECOND = 200, 5.5
 # Sayfadan değiştirilebilen ayarlar; yollar gibi diğerleri yalnızca config.json'dadır.
-EDITABLE = ("clips", "opponent_pov", "voice_mode", "hud_mode", "video", "output_mode", "transition_seconds")
+EDITABLE = ("clips", "opponent_pov", "voice_mode", "hud_mode", "hud", "show_player_name", "video", "output_mode", "transition_seconds")
 
 
 SCENE_TYPES = {"entry_kills": "Entry killer", "entry_attempts": "Entry denemeleri", "clutches": "Clutchlar"}
@@ -244,7 +244,7 @@ def create_app(base: dict[str, Any], queue: JobQueue | None = None) -> FastAPI:
                 for b in chosen["blocks"]
             ],
             "seconds": chosen["total_seconds"],
-            "work_seconds": round((STARTUP_SECONDS + missing * SECONDS_PER_SECOND if missing else 0)
+            "work_seconds": round((STARTUP_SECONDS + missing * SECONDS_PER_SECOND * record_fps(config["video"]) / 120 if missing else 0)
                                   + chosen["total_seconds"]),
         }  # fmt: skip
 

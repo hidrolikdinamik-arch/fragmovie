@@ -148,3 +148,46 @@ def test_missing_recording_is_reported_before_encoding(recorded):
     list_takes(plan, path, config)[1].video.unlink()
     with pytest.raises(ToolError, match="1/3 parça"):
         assembler.assemble(plan, path, config)
+
+
+@pytest.mark.parametrize("fps, blur", [(60, 1), (90, 1), (60, 2)])
+def test_other_frame_rates_and_motion_blur(recorded, tools, fps, blur):
+    plan, path, base = recorded
+    old = list_takes(plan, path, build_config(base))[0].folder.parent
+    config = build_config({**base, "video": {**base["video"], "fps": fps, "motion_blur": blur}})
+    new = list_takes(plan, path, config)[0].folder.parent
+    if new != old:
+        old.rename(new)
+    (film,) = assembler.assemble(plan, path, config)
+    video, audio = _streams(tools[1], film)
+    assert video["r_frame_rate"] == f"{fps}/1"
+    assert float(video["duration"]) == pytest.approx(4.7, abs=0.03)
+    assert float(audio["duration"]) == pytest.approx(4.7, abs=0.06)
+
+
+def _whiteness(ffmpeg, video, second, top, bottom):
+    """Karenin verilen yatay şeridindeki açık renkli piksel sayısı."""
+    raw = subprocess.run([ffmpeg, "-v", "error", "-ss", str(second), "-i", str(video), "-frames:v", "1", "-vf",
+                          f"crop=640:{bottom - top}:0:{top}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                         capture_output=True).stdout
+    return sum(1 for i in range(0, len(raw), 3) if raw[i + 1] > 60 and raw[i + 2] > 40 and raw[i] > 200)
+
+
+def test_name_and_enemy_label(tmp_path, tools):
+    """Ad her kare durur (filtreyi bozabilecek karakterlerle bile); Enemy POV 2 saniye sonra kaybolur."""
+    raw = tmp_path / "v.mp4"
+    subprocess.run([tools[0], "-v", "error", "-f", "lavfi", "-i", "color=black:s=640x360:r=120:d=3",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(raw)], check=True)
+
+    def make(name, enemy):
+        sources = [Source(raw, raw, 360, name, enemy)]
+        assembler.write_captions(tmp_path, sources)
+        out = tmp_path / "out.mp4"
+        graph = assembler.video_graph([], sources, 0, True, (640, 360), 120)
+        subprocess.run([tools[0], "-v", "error", "-y", "-i", str(raw), "-filter_complex", graph, "-map", "[out]",
+                        "-c:v", "libx264", str(out)], check=True, cwd=tmp_path)
+        name_band, enemy_band = (46, 66), (68, 92)
+        return [[_whiteness(tools[0], out, t, *band) > 20 for t in (0.5, 1.9, 2.2)] for band in (name_band, enemy_band)]
+
+    assert make("a:b'%{n}\\,;[x] ğş", True) == [[True] * 3, [True, True, False]]
+    assert make("", False) == [[False] * 3, [False] * 3]

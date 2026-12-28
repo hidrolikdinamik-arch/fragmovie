@@ -98,7 +98,36 @@
     },
     "hud_mode": {
       "enum": ["clean_fragmovie", "full_hud"],
-      "default": "clean_fragmovie"
+      "default": "full_hud",
+      "description": "clean_fragmovie: yalnız killfeed ve nişangah. full_hud: radar dahil oyunun tüm ekranı."
+    },
+    "hud": {
+      "type": "object",
+      "additionalProperties": false,
+      "default": {},
+      "description": "Oyun ekranı. radar, scale, color, player_count ve text_chat yalnızca full_hud'da görünür.",
+      "properties": {
+        "xray": { "type": "boolean", "default": true, "description": "Oyuncular duvar arkasından görünsün." },
+        "radar": { "type": "boolean", "default": true },
+        "radar_scale": { "type": "number", "minimum": 0.8, "maximum": 1.3, "default": 1.3 },
+        "scale": { "type": "number", "minimum": 0.5, "maximum": 1, "default": 1 },
+        "color": { "type": "integer", "minimum": 0, "maximum": 12, "default": 0, "description": "cl_hud_color; 0 = takım rengi." },
+        "player_count": { "type": "boolean", "default": false, "description": "Üstte avatarlar yerine sağ kalan sayısı." },
+        "text_chat": { "type": "boolean", "default": true },
+        "trueview": { "type": "boolean", "default": false },
+        "trueview_status": { "type": "boolean", "default": false },
+        "crosshair_code": {
+          "type": "string",
+          "pattern": "^(CSGO(-[A-Za-z0-9]{5}){5})?$",
+          "default": "",
+          "description": "Boşsa izlenen oyuncunun kendi nişangahı."
+        }
+      }
+    },
+    "show_player_name": {
+      "type": "boolean",
+      "default": true,
+      "description": "Gözünden izlenen oyuncunun adı videoya yazılsın. Değişince yeniden kayıt gerekmez."
     },
     "video": {
       "type": "object",
@@ -116,7 +145,14 @@
           "default": false,
           "description": "4:3 kayıt, çıktıda 16:9'a esnetilsin."
         },
-        "fps": { "const": 120, "default": 120 },
+        "fps": { "enum": [60, 90, 120], "default": 120 },
+        "motion_blur": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "default": 1,
+          "description": "Oyun fps'in bu kadar katıyla kaydedilir, kareler karıştırılır. 1 = kapalı. Kayıt aynı oranda uzar."
+        },
         "codec": { "enum": ["h264_nvenc", "hevc_nvenc"], "default": "h264_nvenc" },
         "cq": {
           "type": "integer",

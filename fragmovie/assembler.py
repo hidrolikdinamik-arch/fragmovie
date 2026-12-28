@@ -1,4 +1,4 @@
-"""Ham kayıtları FFmpeg + NVENC ile 120 FPS MP4'e çevirir.
+"""Ham kayıtları FFmpeg + NVENC ile MP4'e çevirir.
 
 Kullanım:
     python -m fragmovie.assembler            (config.json'daki demonun planı)
@@ -11,7 +11,9 @@ dosya üretir. Blok içi geçişler (rakip POV) düz kesme, bloklar arası xfade
 from __future__ import annotations
 
 import argparse
+import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -34,11 +36,16 @@ from .takes import (
 )
 
 
+ENEMY_LABEL_SECONDS = 2
+
+
 @dataclass(frozen=True)
 class Source:
     video: Path
     audio: Path
     frames: int
+    name: str = ""  # videoya yazılacak oyuncu adı; boşsa yazılmaz
+    enemy: bool = False
 
 
 @dataclass(frozen=True)
@@ -65,8 +72,38 @@ def fade_frames(blocks: list[list[Source]], fps: int, transition: float) -> int:
     return min(round(transition * fps), *(_frames(block) // 2 for block in blocks))
 
 
+def captions(index: int, source: Source, height: int, fps: int) -> str:
+    """Oyuncunun adı ve rakip gözünden parçanın ilk saniyelerindeki "Enemy POV" yazısı.
+
+    Ad, demodaki herhangi bir metin olabilir; filtreye karışmasın diye dosyadan okunur (write_captions).
+    """
+
+    def text(what: str, scale: float, y: float, color: str) -> str:
+        return (f",drawtext=fontfile=font.ttf:{what}:fontsize={round(height * scale)}:fontcolor={color}:"
+                f"borderw={max(1, round(height / 400))}:bordercolor=black@0.8:x=(w-text_w)/2:y={round(height * y)}")
+
+    out = ""
+    if source.name:
+        out += text(f"textfile=name{index}.txt:expansion=none", 0.034, 0.135, "white")
+    if source.enemy:
+        out += text("text=Enemy POV", 0.05, 0.19, "0xff5a4d") + f":enable='lt(n,{round(ENEMY_LABEL_SECONDS * fps)})'"
+    return out
+
+
+def write_captions(folder: Path, sources: list[Source]) -> None:
+    for index, source in enumerate(sources):
+        (folder / f"name{index}.txt").write_text(source.name, encoding="utf-8")
+    if any(s.name or s.enemy for s in sources) and not (folder / "font.ttf").exists():
+        fonts = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
+        font = next((f for name in ("segoeuib.ttf", "arialbd.ttf", "arial.ttf") if (f := fonts / name).is_file()), None)
+        if font is None:
+            raise ToolError(f"Videoya yazı yazmak için yazı tipi bulunamadı: {fonts}")
+        shutil.copyfile(font, folder / "font.ttf")
+
+
 def video_graph(
-    previous: list[Source], current: list[Source], fade: int, is_last: bool, size: tuple[int, int], fps: int
+    previous: list[Source], current: list[Source], fade: int, is_last: bool, size: tuple[int, int], fps: int,
+    blur: int = 1,
 ) -> str:
     """Tek bloğun görüntü filtresi; girişler önce previous, sonra current sırasındadır.
 
@@ -75,10 +112,12 @@ def video_graph(
     eklenince geçişler tamamlanır ve hiçbir kare iki kez kodlanmaz.
     """
     lines = []
+    # Hareket bulanıklığı: kat kat fazla kaydedilen karelerin her grubu tek karede birleşir.
+    mix = f",tmix=frames={blur},framestep={blur}" if blur > 1 else ""
     for index, source in enumerate([*previous, *current]):
         lines.append(
-            f"[{index}:v]fps={fps},scale={size[0]}:{size[1]}:flags=lanczos,setsar=1,format=yuv420p,"
-            f"trim=end_frame={source.frames},setpts=PTS-STARTPTS[v{index}]"
+            f"[{index}:v]fps={fps * blur}{mix},scale={size[0]}:{size[1]}:flags=lanczos,setsar=1,format=yuv420p,"
+            f"trim=end_frame={source.frames},setpts=PTS-STARTPTS{captions(index, source, size[1], fps)}[v{index}]"
         )
 
     def join(first: int, block: list[Source], start: int, end: int, label: str) -> str:
@@ -128,10 +167,10 @@ def audio_graph(blocks: list[list[Source]], fade: int, fps: int, first_input: in
     return ";\n".join(lines)
 
 
-def _run(ffmpeg: str, args: list[str], what: str) -> None:
+def _run(ffmpeg: str, args: list[str], what: str, folder: Path) -> None:
     result = subprocess.run(
         [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", *args],
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=folder,
     )  # fmt: skip
     if result.returncode != 0:
         raise ToolError(f"FFmpeg {what} oluşturamadı:\n{result.stderr.strip()[:1500]}")
@@ -157,12 +196,13 @@ def render(job: Job, config: dict[str, Any], ffmpeg: str, ffprobe: str, work: Pa
         pieces = []
         for b, block in enumerate(job.blocks):
             previous = job.blocks[b - 1] if b and fade else []
-            graph = video_graph(previous, block, fade, b == len(job.blocks) - 1, size, fps)
+            graph = video_graph(previous, block, fade, b == len(job.blocks) - 1, size, fps, video["motion_blur"])
             script.write_text(graph, encoding="utf-8")
+            write_captions(temp, [*previous, *block])
             inputs = [arg for s in [*previous, *block] for arg in ("-i", str(s.video))]
             piece = temp / f"{b:04d}.mp4"
             _run(ffmpeg, [*inputs, "-/filter_complex", str(script), "-map", "[out]", "-r", str(fps),
-                          *encoder_args({**video, "cq": video.get("output_cq", video["cq"])}), str(piece)], f"{b + 1}. bloğu")  # fmt: skip
+                          *encoder_args({**video, "cq": video.get("output_cq", video["cq"])}), str(piece)], f"{b + 1}. bloğu", temp)  # fmt: skip
             pieces.append(piece)
             print(f"  blok {b + 1}/{len(job.blocks)}", flush=True)
 
@@ -173,7 +213,7 @@ def render(job: Job, config: dict[str, Any], ffmpeg: str, ffprobe: str, work: Pa
         try:
             _run(ffmpeg, ["-f", "concat", "-i", str(listing), *sounds, "-/filter_complex", str(script),
                           "-map", "0:v", "-map", "[out]", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k",
-                          "-movflags", "+faststart", str(partial)], job.output.name)  # fmt: skip
+                          "-movflags", "+faststart", str(partial)], job.output.name, temp)  # fmt: skip
         except ToolError:
             partial.unlink(missing_ok=True)
             raise
@@ -196,7 +236,9 @@ def plan_jobs(
 
     def source(take: Take) -> Source:
         assert take.audio is not None
-        return Source(take.video, take.audio, round(probe_seconds(ffprobe, take.video) * fps))
+        name = " ".join(re.sub(r"[\x00-\x1f]", " ", take.name).split()) if config["show_player_name"] else ""
+        frames = round(probe_seconds(ffprobe, take.video) * fps)
+        return Source(take.video, take.audio, frames, name, take.kind == "opponent_pov")
 
     blocks = {
         index: [source(t) for t in group] for index, group in groupby(takes, key=lambda t: t.block_index)
