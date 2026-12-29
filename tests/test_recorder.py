@@ -106,9 +106,9 @@ def test_screen_settings_reach_the_game_and_keep_recordings_apart(tmp_path):
     default = build_config({})
     custom = build_config({"hud": {"xray": False, "radar": False, "text_chat": False, "crosshair_code": code},
                            "video": {"fps": 60, "motion_blur": 2}})
-    assert {"spec_show_xray 1", "cl_drawhud_force_radar 0", "cl_hud_radar_scale 1.3", "tv_nochat 0",
-            "cl_show_observer_crosshair 2", "mirv_streams record fps 120"} <= set(recorder.setup_commands(default))
-    assert {"spec_show_xray 0", "cl_drawhud_force_radar -1", "tv_nochat 1", "cl_show_observer_crosshair 0",
+    assert {"spec_show_xray 1", "cl_drawhud_force_radar 0", "cl_hud_radar_scale 1", "cl_radar_scale 0.7", "tv_nochat 0",
+            "cl_radar_square_when_spectating 0", "mirv_streams record fps 120"} <= set(recorder.setup_commands(default))
+    assert {"spec_show_xray 0", "cl_drawhud_force_radar -1", "tv_nochat 1",
             f"apply_crosshair_code {code}", "mirv_streams record fps 120"} <= set(recorder.setup_commands(custom))
     assert raw_dir(tmp_path / "p", default) != raw_dir(tmp_path / "p", custom)
     named = build_config({"show_player_name": False})

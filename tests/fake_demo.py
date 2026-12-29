@@ -27,10 +27,15 @@ class FakeDemo:
     def __init__(self, map_name="de_mirage"):
         self.map_name = map_name
         self.deaths, self.rounds, self.ends, self.match_ends, self.calls = [], [], [], [], []
+        self.freeze_ends = []
 
     def round(self, tick, number, warmup=False):
         self.rounds.append({"round": number, "tick": tick, "total_rounds_played": number - 1,
                             "is_warmup_period": warmup})
+        return self
+
+    def freeze_end(self, tick, number):
+        self.freeze_ends.append({"tick": tick, "total_rounds_played": number - 1, "is_warmup_period": False})
         return self
 
     def round_end(self, tick, number, winner):
@@ -72,7 +77,7 @@ class FakeDemo:
     def parse_events(self, event_name, **kwargs):
         self._check("parse_events", event_name, **kwargs)
         frames = {"player_death": self.deaths, "round_start": self.rounds, "round_end": self.ends,
-                  "cs_win_panel_match": self.match_ends}
+                  "cs_win_panel_match": self.match_ends, "round_freeze_end": self.freeze_ends}
         return [(n, pd.DataFrame(frames[n])) for n in event_name if frames[n]]
 
     def parse_header(self):

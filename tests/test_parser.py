@@ -21,7 +21,7 @@ def demo_file(tmp_path):
 @pytest.fixture
 def analyze(demo_file):
     def run(demo, player=ME, *, clips=None, pov=None, **top):
-        config = build_config({"clips": clips or {}, "opponent_pov": pov or {}, **top})
+        config = build_config({"clips": clips or {}, "opponent_pov": {"opponent_pov_duration": 2.5, **(pov or {})}, **top})
         return fp.analyze_demo(demo_file, player, config, parser_factory=demo)
 
     return run
@@ -144,6 +144,15 @@ def test_deaths_after_the_match_are_not_real(analyze):
     assert analyze(demo)["total_deaths"] == 0
 
 
+def test_death_before_the_round_goes_live_does_not_hide_later_kills(analyze):
+    """Gerçek demoda görüldü: bekleme süresinde kopup dönen oyuncunun 4K'sı yalnız rakip gözünden çıkıyordu."""
+    demo = (FakeDemo().round(1000, 1).freeze_end(4000, 1)
+            .kill(2000, ME, ME, played=0, weapon="world").kill(5000, ME, E1, played=0))
+    plan = analyze(demo, pov=NO_POV)
+    assert spans(plan["blocks"][0]) == [("player_pov", 5000 - 5 * S, 5000 + 2 * S, slot(ME))]
+    assert plan["total_deaths"] == 0
+
+
 # -------------------------------------------------------------------- rakip POV
 
 
@@ -160,6 +169,47 @@ def test_block_end_placements(analyze, placement, victims):
     kinds = [s["kind"] for s in block["segments"]]
     assert kinds == ["player_pov"] + ["opponent_pov"] * len(victims)
     assert [s["target"]["steam_id64"] for s in block["segments"][1:]] == victims
+
+
+def order(block):
+    names = {slot(p): n for n, p in {"ben": ME, "1": E1, "2": E2, "3": E3, "4": E4, "5": E5}.items()}
+    return " ".join(names[s["target"]["spec_slot"]] for s in block["segments"])
+
+
+def ace(*seconds):
+    demo = FakeDemo().round(1000, 1)
+    for second, enemy in zip(seconds, ENEMIES):
+        demo.kill(5000 + second * S, ME, enemy, played=0)
+    return demo
+
+
+def test_close_kills_are_followed_by_their_victims_and_far_ones_get_their_own(analyze):
+    # 0-3 yakın; 9 ayrı (görüntü sürüyor, 6 sn); 30-34 yakın (aradaki boşluk kesik).
+    (block,) = analyze(ace(0, 3, 9, 30, 34), pov={"opponent_pov_duration": 3.5})["blocks"]
+    assert order(block) == "ben 1 2 ben 3 ben 4 5"
+    own = [(a - 5000, b - 5000) for kind, a, b, _ in spans(block) if kind == "player_pov"]
+    assert own == [(-5 * S, 5 * S), (5 * S, 11 * S), (25 * S, 36 * S)]  # bölünen görüntü kaldığı yerden sürer
+    assert spans(block)[1][1:3] == (5000 - 3 * S, 5000 + S // 2)  # ölümden 3 sn önce
+
+
+def test_all_victims_can_be_shown_after_the_last_kill(analyze):
+    (block,) = analyze(ace(0, 3, 9, 30, 34), pov={"opponent_pov_placement": "block_end_all"})["blocks"]
+    assert order(block) == "ben ben 1 2 3 4 5"
+
+
+def test_victims_follow_kills_in_clutches_and_whole_rounds(analyze):
+    clutch = clutch_demo("CT")
+    (block,) = analyze(clutch, clips={"scene_type": "clutches"})["blocks"]
+    assert spans(block) == [
+        ("player_pov", 4000 - 5 * S, 5000 + 2 * S, slot(ME)),
+        ("opponent_pov", 5000 - 2 * S, 5000 + S // 2, slot(E2)),
+        ("player_pov", 5000 + 2 * S, 9000 + 2 * S, slot(ME)),
+    ]
+    demo = (FakeDemo().round(1000, 1)
+            .kill(5000, ME, E1, played=0).kill(5000 + S, E2, MATE, played=0).kill(8000, ME, E3, played=0))
+    (block,) = analyze(demo, "*")["blocks"]
+    assert [(s["kind"][0], s["target"]["spec_slot"]) for s in block["segments"]] == [
+        ("p", slot(ME)), ("p", slot(E2)), ("o", slot(E1)), ("o", slot(MATE)), ("p", slot(ME)), ("o", slot(E3))]
 
 
 def test_after_each_kill_resumes_exactly_where_it_left(analyze):
@@ -195,8 +245,9 @@ def test_pov_limit_prefers_multi_kill_then_distant_headshot(analyze):
     for i in range(8):
         demo.round(4500 + i * 1000, i + 1).kill(5000 + i * 1000, ME, E1, played=i, headshot=i in (3, 5, 7))
     demo.kill(5000 + 4 * 1000 + 100, ME, E2, played=4)  # 5. blok 2K
-    assert opponent_blocks(analyze(demo, pov={"opponent_pov_max_count": 1})) == [5]
-    assert opponent_blocks(analyze(demo, pov={"opponent_pov_max_count": 2})) == [5, 8]
+    last = {"opponent_pov_placement": "block_end_last"}
+    assert opponent_blocks(analyze(demo, pov={**last, "opponent_pov_max_count": 1})) == [5]
+    assert opponent_blocks(analyze(demo, pov={**last, "opponent_pov_max_count": 2})) == [5, 8]
     assert len(opponent_blocks(analyze(demo))) == 8
 
 

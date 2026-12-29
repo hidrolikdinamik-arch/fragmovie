@@ -84,9 +84,9 @@ def captions(index: int, source: Source, height: int, fps: int) -> str:
 
     out = ""
     if source.name:
-        out += text(f"textfile=name{index}.txt:expansion=none", 0.034, 0.135, "white")
+        out += text(f"textfile=name{index}.txt:expansion=none", 0.034, 0.80, "white")
     if source.enemy:
-        out += text("text=Enemy POV", 0.05, 0.19, "0xff5a4d") + f":enable='lt(n,{round(ENEMY_LABEL_SECONDS * fps)})'"
+        out += text("text=Enemy POV", 0.05, 0.73, "0xff5a4d") + f":enable='lt(n,{round(ENEMY_LABEL_SECONDS * fps)})'"
     return out
 
 

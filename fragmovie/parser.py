@@ -349,7 +349,7 @@ def read_players(parser: Any) -> list[PlayerRef]:
 def read_demo(parser: Any, include_knife_round: bool = False) -> DemoData:
     events = dict(
         parser.parse_events(
-            ["player_death", "round_start", "round_end", "cs_win_panel_match"],
+            ["player_death", "round_start", "round_freeze_end", "round_end", "cs_win_panel_match"],
             player=["user_id", "team_num"],
             other=["total_rounds_played", "is_warmup_period"],
         )
@@ -358,6 +358,11 @@ def read_demo(parser: Any, include_knife_round: bool = False) -> DemoData:
 
     # Maç bitince sunucu kalan oyuncuları "world" ile öldürür; bunlar gerçek ölüm değildir.
     match_end = max((int(r["tick"]) for r in _records(events.get("cs_win_panel_match"))), default=None)
+
+    live_from: dict[tuple[int, int | None], int] = {}
+    for row in _records(events.get("round_freeze_end")):
+        key = _locate_round(int(row["tick"]), int(row.get("total_rounds_played") or 0), starts)
+        live_from[key] = max(live_from.get(key, 0), int(row["tick"]))
 
     eliminations: list[Elimination] = []
     for row in _records(events.get("player_death")):
@@ -368,6 +373,8 @@ def read_demo(parser: Any, include_knife_round: bool = False) -> DemoData:
         if match_end is not None and tick > match_end:
             continue
         number, start_tick = _locate_round(tick, int(row.get("total_rounds_played") or 0), starts)
+        if tick < live_from.get((number, start_tick), 0):
+            continue  # bekleme süresinde kopan oyuncu "world" ile ölür, dönünce yeniden doğar
         attacker_team = row.get("attacker_team_num")
         eliminations.append(
             Elimination(
@@ -488,6 +495,7 @@ class PlanBuilder:
         self.pov_tail = self._ticks(pov["opponent_pov_tail_seconds"])
         self.pov_lead = self._ticks(pov["opponent_pov_duration"]) - self.pov_tail
         self.placement: str = pov["opponent_pov_placement"]
+        self.pov_group = self._ticks(pov["opponent_pov_group_seconds"])
         self.max_povs: int = pov["opponent_pov_max_count"]
         self.pov_after_kill: bool = pov["add_opponent_pov_after_kill"]
         self.pov_after_death: bool = pov["add_opponent_pov_after_death"]
@@ -673,42 +681,66 @@ class PlanBuilder:
         me = block.owner
         assert me is not None
         alive, late = self._split_posthumous(block.kills)
-        between = self.placement == "after_each_kill" and self.pov_after_kill
         segments: list[Segment] = []
-        for kills, cursor, end in self._stretches(alive, not_before):
-            pending: list[Elimination] = []
-            for i, kill in enumerate(kills):
-                pending.append(kill)
-                split = kill.tick + self.pov_tail
-                if between and i < len(kills) - 1 and kills[i + 1].tick > split:
-                    segments.append(Segment("player_pov", cursor, split, me))
-                    segments += self._victim_povs(pending)
-                    pending, cursor = [], split
-            segments.append(Segment("player_pov", cursor, end, me))
-            if between:
-                segments += self._victim_povs(pending)
-        if not between:
-            segments += self._closing_povs(alive)
-        return segments + self._late_povs(late) + self._killer_pov(block.death)
+        for kills, start, end in self._stretches(alive, not_before):
+            segments += self._with_povs(kills, start, end, me)
+        return segments + self._closing_povs(alive) + self._late_povs(late) + self._killer_pov(block.death)
+
+    @property
+    def _povs_between(self) -> bool:
+        """Rakip POV'ları sahnenin sonuna bırakılmaz, killerin arasına girer."""
+        return self.pov_after_kill and self.placement in ("after_kill_group", "after_each_kill")
+
+    def _with_povs(
+        self, kills: list[Elimination], start: int, end: int, me: PlayerRef, long_tail: bool = False
+    ) -> list[Segment]:
+        """Kesintisiz görüntüyü, araya giren rakip POV'larıyla böler; kaldığı tick'ten sürer.
+
+        long_tail: son kill'den sonra görüntü uzun sürüyorsa (clutch) POV'lar sonu beklemez.
+        """
+        if not self._povs_between:
+            return [Segment("player_pov", start, end, me)]
+        segments: list[Segment] = []
+        pending: list[Elimination] = []
+        cursor = start
+        for i, kill in enumerate(kills):
+            pending.append(kill)
+            if i + 1 == len(kills) and not long_tail:
+                break
+            following = kills[i + 1].tick if i + 1 < len(kills) else end
+            split = kill.tick + self.pov_tail
+            if self.placement == "after_kill_group":
+                if following - kill.tick <= self.pov_group:
+                    continue
+                split = max(split, min(kill.tick + self.post, following - self.min_lead))
+            if following <= split:
+                continue
+            if povs := self._victim_povs(pending):
+                segments += [Segment("player_pov", cursor, split, me), *povs]
+                cursor = split
+            pending = []
+        return [*segments, Segment("player_pov", cursor, end, me), *self._victim_povs(pending)]
 
     def _closing_povs(self, kills: list[Elimination]) -> list[Segment]:
-        if not self.pov_after_kill:
+        if not self.pov_after_kill or self._povs_between:
             return []
         return self._victim_povs(kills if self.placement == "block_end_all" else kills[-1:])
 
     def _round_segments(self, block: Block) -> list[Segment]:
         """Round'un tüm killeri sırayla, her biri alanın gözünden."""
         alive, late = self._split_posthumous(block.kills)
+        max_gap = min(self.max_gap, self.pov_group) if self._povs_between else self.max_gap
         groups: list[list[Elimination]] = []
         for kill in alive:
             last = groups[-1][-1] if groups else None
-            if last and last.attacker.key == kill.attacker.key and kill.tick - last.tick <= self.max_gap:  # type: ignore[union-attr]
+            if last and last.attacker.key == kill.attacker.key and kill.tick - last.tick <= max_gap:  # type: ignore[union-attr]
                 groups[-1].append(kill)
             else:
                 groups.append([kill])
 
         segments: list[Segment] = []
         previous_end = 0
+        pending: list[Elimination] = []
         for i, group in enumerate(groups):
             first, last = group[0], group[-1]
             assert first.attacker is not None
@@ -723,6 +755,11 @@ class PlanBuilder:
                 end = min(end, max(last.tick + self.own_death_tail, groups[i + 1][0].tick - self.min_lead))
             segments.append(Segment("player_pov", start, end, first.attacker))
             previous_end = end
+            pending += group
+            # Farklı oyuncuların arka arkaya killeri de bölünmez; POV'lar hepsinin ardından gelir.
+            if self._povs_between and (i + 1 == len(groups) or groups[i + 1][0].tick - last.tick > self.pov_group):
+                segments += self._victim_povs(pending)
+                pending = []
         return segments + self._closing_povs(alive) + self._late_povs(late)
 
     def _clutch_segments(self, block: Block) -> list[Segment]:
@@ -736,7 +773,8 @@ class PlanBuilder:
             end = max(last, clutch.round.end_tick or last) + self.post
         start = max(clutch.tick - self.pre, clutch.round.start_tick or 0)
         alive, _ = self._split_posthumous(block.kills)
-        return [Segment("player_pov", start, end, me), *self._closing_povs(alive), *self._killer_pov(block.death)]
+        own = self._with_povs(alive, start, end, me, long_tail=True)
+        return [*own, *self._closing_povs(alive), *self._killer_pov(block.death)]
 
     def _death_segments(self, block: Block, not_before: int) -> list[Segment]:
         death = block.death

@@ -101,7 +101,6 @@ REPO_FILES = (".gitignore", ".vercelignore", "README.md", "baslat.bat", "config.
               "requirements.txt", "vercel.json", "vercel-build.js")  # fmt: skip
 SETTINGS = {
     "$schema": "./config.schema.json",
-    "opponent_pov": {"opponent_pov_max_count": 2},
     "paths": {"hlae_exe": "arac/hlae/HLAE.exe", "ffmpeg_exe": "arac/ffmpeg/ffmpeg.exe",
               "work_dir": "work", "output_dir": "output"},
 }  # fmt: skip

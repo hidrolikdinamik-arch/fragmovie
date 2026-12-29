@@ -29,7 +29,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import recorder
+from . import prosettings, recorder
 from .access import AllowedSites, permission_page
 from .config import DEFAULT_CONFIG_PATH, PROJECT_ROOT, ConfigError, build_config, load_config
 from .jobs import JobQueue
@@ -40,7 +40,7 @@ from .takes import ToolError, check_encoder, ffmpeg_tools, list_takes, record_fp
 IDLE_SECONDS = 600  # arka planda açılan program, sayfa bu kadar süre açık değilse kapanır
 STATIC = Path(__file__).with_name("static")
 PORT = 8777
-VERSION = 3  # static/index.html içindeki NEEDS ile aynı olmalı; API değişince ikisi de artar
+VERSION = 5  # static/index.html içindeki NEEDS ile aynı olmalı; API değişince ikisi de artar
 # GTX 1050 Ti'de ölçüldü: oyunun açılması ~3 dk, sonra 1 sn görüntü (120 kare) ~5,5 sn sürüyor.
 STARTUP_SECONDS, SECONDS_PER_SECOND = 200, 5.5
 # Sayfadan değiştirilebilen ayarlar; yollar gibi diğerleri yalnızca config.json'dadır.
@@ -195,6 +195,11 @@ def create_app(base: dict[str, Any], queue: JobQueue | None = None) -> FastAPI:
             ) if p],
             "settings": {k: base[k] for k in EDITABLE},
         }  # fmt: skip
+
+    @app.post("/api/prosettings")
+    def pro_settings(body: dict[str, Any] = Body()):
+        """prosettings.net linkindeki oyuncunun ayarları; tarayıcı o siteyi kendisi okuyamaz."""
+        return prosettings.fetch(str(body.get("url") or ""))
 
     @app.get("/api/demos")
     def demos():

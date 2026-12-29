@@ -186,7 +186,7 @@ def test_name_and_enemy_label(tmp_path, tools):
         graph = assembler.video_graph([], sources, 0, True, (640, 360), 120)
         subprocess.run([tools[0], "-v", "error", "-y", "-i", str(raw), "-filter_complex", graph, "-map", "[out]",
                         "-c:v", "libx264", str(out)], check=True, cwd=tmp_path)
-        name_band, enemy_band = (46, 66), (68, 92)
+        name_band, enemy_band = (286, 306), (260, 284)
         return [[_whiteness(tools[0], out, t, *band) > 20 for t in (0.5, 1.9, 2.2)] for band in (name_band, enemy_band)]
 
     assert make("a:b'%{n}\\,;[x] ğş", True) == [[True] * 3, [True, True, False]]

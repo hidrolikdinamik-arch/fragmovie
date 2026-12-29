@@ -51,6 +51,12 @@ button.link{background:none;border:0;padding:2px 4px;color:var(--dim);text-decor
 .feed{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1px 16px;font-size:13px}
 .feed li{padding:2px 6px;border-left:3px solid transparent;overflow-wrap:anywhere}
 .feed li.in{border-color:var(--accent);background:var(--raise)}
+.star{color:#ffd23f;font-size:24px;line-height:1;text-shadow:0 0 8px #ffd23f66}
+.round.best{border-left:3px solid #ffd23f;padding-left:12px}
+.best h3 .tag{color:#ffd23f;font-weight:700}
+#proBox{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px}
+#proBox input{flex:1;min-width:0;background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+#proList{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0}#proList dd{margin:0;overflow-wrap:anywhere}
 .t2{color:#e5c063}.t3{color:#86b7ee}
 input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px}
 .field{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0}
@@ -108,17 +114,32 @@ a.button{display:inline-block;background:var(--accent);color:var(--on-accent);fo
 <aside>
   <section id="settings">
     <h2>Ayarlar</h2>
+    <div id="proBox">
+      <label for="proUrl"><b>Pro oyuncunun ayarları</b></label>
+      <p class="small dim" style="margin:2px 0 8px">prosettings.net'teki oyuncu linkini yapıştır; crosshair, viewmodel, HUD, radar, çözünürlük ve grafik ayarları kendiliğinden dolar.</p>
+      <div class="row"><input type="url" id="proUrl" placeholder="https://prosettings.net/players/donk/" autocomplete="off" spellcheck="false"><button id="proGet">Ayarları çek</button></div>
+      <div id="proResult" role="status"></div>
+    </div>
     <div class="field"><label for="mode">Çıktı</label><select id="mode"><option value="fragmovie">Tek film</option><option value="individual_clips">Her sahne ayrı</option></select></div>
     <div class="field"><label for="pre">Kill öncesi (sn)</label><input type="number" id="pre" min="0" max="60" step="0.5"></div>
     <div class="field"><label for="post">Kill sonrası (sn)</label><input type="number" id="post" min="0" max="60" step="0.5"></div>
     <div class="field"><label for="gap">Uzun boşluğu kes (sn)</label><input type="number" id="gap" min="0" max="60" step="0.5" title="Aynı rounddaki iki kill arası bundan uzunsa aradaki boşluk kesilir; sahne yine tektir"></div>
-    <div class="field"><label for="pov">Rakip gözünden ölüm</label><select id="pov"><option value="off">Yok</option><option value="1">En iyi 1</option><option value="2">En iyi 2</option><option value="3">En iyi 3</option><option value="5">En iyi 5</option><option value="0">Her sahnede</option></select></div>
+    <div class="field"><label for="pov">Enemy POV</label><select id="pov"><option value="after_kill_group">Killerin ardından</option><option value="block_end_all">Roundun sonunda hepsi</option><option value="block_end_last">Yalnız son kill</option><option value="off">Yok</option></select></div>
+    <p class="small dim" id="povHelp" style="margin:0 0 6px"></p>
+    <div class="field" id="povRow"><label for="povMax">Filmde kaç Enemy POV</label><select id="povMax"><option value="0">Hepsi</option><option value="1">En iyi 1</option><option value="2">En iyi 2</option><option value="3">En iyi 3</option><option value="5">En iyi 5</option><option value="10">En iyi 10</option></select></div>
     <div class="field" id="deathRow"><label for="deaths">Kendi ölümleri de ekle</label><input type="checkbox" id="deaths"></div>
     <div class="field"><label for="voice">Oyuncu konuşmaları</label><select id="voice"><option value="team_only">Yalnız takım</option><option value="both">Herkes</option><option value="none">Kapalı</option></select></div>
     <div class="field"><label for="hud">Ekran</label><select id="hud"><option value="full_hud">Tam HUD</option><option value="clean_fragmovie">Temiz, killfeed var</option></select></div>
     <div id="hudOnly">
       <div class="field"><label for="radar">Radar (sol üstte)</label><input type="checkbox" id="radar"></div>
-      <div class="field" id="radarRow"><label for="radarScale">Radar boyutu (0,8-1,3)</label><input type="number" id="radarScale" min="0.8" max="1.3" step="0.05"></div>
+      <div id="radarRow">
+        <div class="field"><label for="radarCenter">Radar oyuncuyu ortalasın</label><select id="radarCenter"><option value="1">Evet</option><option value="0">Hayır</option></select></div>
+        <div class="field"><label for="radarRotate">Radar dönsün</label><select id="radarRotate"><option value="1">Evet</option><option value="0">Hayır</option></select></div>
+        <div class="field"><label for="radarBoard">Skor tablosunda kare olsun</label><select id="radarBoard"><option value="1">Evet</option><option value="0">Hayır</option></select></div>
+        <div class="field"><label for="radarScale">Radar boyutu (0,8-1,3)</label><input type="number" id="radarScale" min="0.8" max="1.3" step="0.05"></div>
+        <div class="field"><label for="radarZoom">Radar yakınlığı (0,25-1)</label><input type="number" id="radarZoom" min="0.25" max="1" step="0.05" title="Küçük değer haritanın daha çoğunu gösterir"></div>
+        <div class="field"><label for="radarShape">Radar şekli</label><select id="radarShape"><option value="0">Yuvarlak</option><option value="1">Hep kare</option></select></div>
+      </div>
     </div>
     <div class="field"><label for="xray">X-Ray (duvar arkası)</label><input type="checkbox" id="xray"></div>
     <div class="field"><label for="showName">Oyuncunun adını yaz</label><input type="checkbox" id="showName"></div>
@@ -129,12 +150,19 @@ a.button{display:inline-block;background:var(--accent);color:var(--on-accent);fo
     <details><summary>Diğer görüntü ayarları</summary>
       <div class="field"><label for="blur">Hareket bulanıklığı</label><select id="blur"><option value="1">Yok</option><option value="2">2x (kayıt 2 kat uzar)</option><option value="3">3x (kayıt 3 kat uzar)</option><option value="4">4x (kayıt 4 kat uzar)</option></select></div>
       <div id="hudMore">
-        <div class="field"><label for="hudScale">HUD boyutu</label><select id="hudScale"><option value="1">Normal</option><option value="0.9">0,9</option><option value="0.8">0,8</option><option value="0.7">0,7</option><option value="0.6">0,6</option><option value="0.5">0,5</option></select></div>
+        <div class="field"><label for="hudScale">HUD boyutu (0,5-1,1)</label><input type="number" id="hudScale" min="0.5" max="1.1" step="0.05"></div>
         <div class="field"><label for="hudColor">HUD rengi</label><select id="hudColor"></select></div>
         <div class="field"><label for="count">Üstte avatar yerine oyuncu sayısı</label><input type="checkbox" id="count"></div>
         <div class="field"><label for="chat">Yazılı sohbet</label><input type="checkbox" id="chat"></div>
       </div>
-      <div class="field"><label for="cross">Crosshair kodu</label><input type="text" id="cross" placeholder="Boşsa oyuncununki" title="CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx" autocomplete="off" spellcheck="false"></div>
+      <div class="field"><label for="crossFrom">Crosshair</label><select id="crossFrom"><option value="demo">Demodaki, oyuncunun kendi</option><option value="code">Kod yazacağım</option></select></div>
+      <div class="field" id="crossRow"><label for="cross">Crosshair kodu</label><input type="text" id="cross" placeholder="CSGO-xxxxx-..." autocomplete="off" spellcheck="false"></div>
+      <div class="field"><label for="vmFov">Viewmodel FOV (54-68)</label><input type="number" id="vmFov" min="54" max="68" step="1"></div>
+      <div class="field"><label for="vmX">Viewmodel X (-2,5 - 2,5)</label><input type="number" id="vmX" min="-2.5" max="2.5" step="0.5"></div>
+      <div class="field"><label for="vmY">Viewmodel Y (-2 - 2)</label><input type="number" id="vmY" min="-2" max="2" step="0.5"></div>
+      <div class="field"><label for="vmZ">Viewmodel Z (-2 - 2)</label><input type="number" id="vmZ" min="-2" max="2" step="0.5"></div>
+      <div class="field"><label for="contrast">Oyuncu karşıtlığını artır</label><input type="checkbox" id="contrast"></div>
+      <div class="field"><label for="gfx">Oyun grafikleri</label><select id="gfx"><option value="own">Bu bilgisayarınki</option></select></div>
       <div class="field"><label for="tv">TrueView (takılma yapabilir)</label><input type="checkbox" id="tv"></div>
       <div class="field"><label for="tvStatus">TrueView durumunu göster</label><input type="checkbox" id="tvStatus"></div>
     </details>
@@ -153,7 +181,7 @@ a.button{display:inline-block;background:var(--accent);color:var(--on-accent);fo
 // Sayfa bilgisayardaki programdan açıldıysa onunla aynı adreste, internetten açıldıysa 127.0.0.1'de konuşur.
 const LOCAL = ['127.0.0.1', 'localhost'].includes(location.hostname);
 const BASE = LOCAL ? '' : 'http://127.0.0.1:8777';
-const NEEDS = 3; // web.py içindeki VERSION ile aynı olmalı
+const NEEDS = 5; // web.py içindeki VERSION ile aynı olmalı
 const $ = id => document.getElementById(id);
 // Oyuncu adları demodan gelir: metin her zaman textContent ile yazılır.
 function el(tag, props = {}, ...kids) {
@@ -250,23 +278,82 @@ function showType() {
 // Yeni oyuncu ya da tür: herkes seçiliyse seçim boş başlar, yoksa film bir saati bulurdu.
 function restart() { off = new Set(); fresh = true; blocks = []; plan(); }
 $('hudColor').append(...['Takım rengi', 'Beyaz', 'Parlak beyaz', 'Açık mavi', 'Mavi', 'Mor', 'Kırmızı', 'Turuncu', 'Sarı', 'Yeşil', 'Su yeşili', 'Pembe', 'Oyuncu rengi'].map((t, i) => el('option', { value: i, textContent: t })));
+const POV_HELP = {
+  after_kill_group: 'Arka arkaya gelen killer (en çok 5 sn arayla) bitince o rakiplerin gözü sırayla gösterilir, sonra oyuncuya dönülür. Uzak killerde her killden sonra girer.',
+  block_end_all: 'Önce oyuncunun tüm killeri, sonra öldürme sırasıyla tüm rakiplerin gözü.',
+  block_end_last: 'Sahnenin sonunda yalnız son öldürülen rakibin gözü.', off: '' };
 function showRows() {
+  $('povHelp').textContent = POV_HELP[$('pov').value]; $('povRow').hidden = $('pov').value === 'off';
   $('fadeRow').hidden = $('mode').value !== 'fragmovie';
   $('hudOnly').hidden = $('hudMore').hidden = $('hud').value !== 'full_hud';
   $('radarRow').hidden = !$('radar').checked;
+  $('crossRow').hidden = $('crossFrom').value !== 'code';
 }
 function settings() {
   const res = $('res').value, pov = $('pov').value;
   return {
     clips: { pre_kill_seconds: +$('pre').value, post_kill_seconds: +$('post').value, multi_kill_gap_seconds: +$('gap').value, include_deaths: $('deaths').checked && !$('deathRow').hidden,
       scene_type: type.startsWith('kills') ? 'kills' : type, min_round_kills: TYPES[type][1] },
-    opponent_pov: { add_opponent_pov_after_kill: pov !== 'off', opponent_pov_max_count: pov === 'off' ? 0 : +pov },
+    opponent_pov: { add_opponent_pov_after_kill: pov !== 'off', opponent_pov_max_count: +$('povMax').value, ...(pov !== 'off' && { opponent_pov_placement: pov }) },
     voice_mode: $('voice').value, hud_mode: $('hud').value, show_player_name: $('showName').checked,
-    hud: { xray: $('xray').checked, radar: $('radar').checked, radar_scale: +$('radarScale').value, scale: +$('hudScale').value, color: +$('hudColor').value,
-      player_count: $('count').checked, text_chat: $('chat').checked, trueview: $('tv').checked, trueview_status: $('tvStatus').checked, crosshair_code: $('cross').value.trim() },
-    video: { resolution: res.replace('s', ''), stretch_to_16_9: res.endsWith('s'), output_cq: +$('size').value, fps: +$('fps').value, motion_blur: +$('blur').value },
+    hud: { xray: $('xray').checked, radar: $('radar').checked, radar_scale: +$('radarScale').value, radar_zoom: +$('radarZoom').value,
+      radar_centered: $('radarCenter').value === '1', radar_rotate: $('radarRotate').value === '1', radar_square_with_scoreboard: $('radarBoard').value === '1', radar_square: $('radarShape').value === '1',
+      viewmodel_fov: +$('vmFov').value, viewmodel_x: +$('vmX').value, viewmodel_y: +$('vmY').value, viewmodel_z: +$('vmZ').value, player_contrast: $('contrast').checked,
+      crosshair: $('crossFrom').value === 'pro' ? pro.hud.crosshair : {}, scale: +$('hudScale').value, color: +$('hudColor').value,
+      player_count: $('count').checked, text_chat: $('chat').checked, trueview: $('tv').checked, trueview_status: $('tvStatus').checked, crosshair_code: $('crossFrom').value === 'code' ? $('cross').value.trim() : '' },
+    video: { resolution: res.replace('s', ''), stretch_to_16_9: res.endsWith('s'), output_cq: +$('size').value, fps: +$('fps').value, motion_blur: +$('blur').value,
+      graphics: $('gfx').value === 'pro' ? pro.video.graphics : {} },
     output_mode: $('mode').value, transition_seconds: +$('fade').value };
 }
+/* ---- prosettings.net ---- */
+let pro = null, before = null; // before: "Geri al" için link uygulanmadan önceki ayarlar
+const controls = () => [...$('settings').querySelectorAll('.field select, .field input')];
+function putHud(h) {
+  for (const [id, on] of Object.entries({ xray: h.xray, radar: h.radar, contrast: h.player_contrast })) if (on !== undefined) $(id).checked = on;
+  for (const [id, v] of Object.entries({ radarScale: h.radar_scale, radarZoom: h.radar_zoom, hudScale: h.scale, hudColor: h.color, vmFov: h.viewmodel_fov, vmX: h.viewmodel_x, vmY: h.viewmodel_y, vmZ: h.viewmodel_z,
+    radarCenter: h.radar_centered, radarRotate: h.radar_rotate, radarBoard: h.radar_square_with_scoreboard, radarShape: h.radar_square })) if (v !== undefined) $(id).value = +v;
+}
+function proOption(select, value, text) {
+  $(select).querySelector('[data-pro]')?.remove();
+  const o = el('option', { value, textContent: text }); o.dataset.pro = '1'; $(select).append(o); $(select).value = value;
+}
+function undoPro() {
+  for (const [c, v] of before) if (c.type === 'checkbox') c.checked = v; else c.value = v;
+  for (const o of $('settings').querySelectorAll('[data-pro]')) o.remove();
+  pro = before = null; $('proResult').replaceChildren(); showRows(); if (player) later();
+}
+function applyPro(d) {
+  if (before) undoPro();
+  before = controls().map(c => [c, c.type === 'checkbox' ? c.checked : c.value]);
+  pro = d.settings;
+  const who = d.player || 'Oyuncu', { hud, video } = pro;
+  $('hud').value = pro.hud_mode; putHud(hud);
+  if (Object.keys(hud.crosshair).length) proOption('crossFrom', 'pro', who + ' ayarı'); else $('crossFrom').value = 'demo';
+  if (Object.keys(video.graphics).length) proOption('gfx', 'pro', who + ' ayarı');
+  if (video.resolution) {
+    const value = video.resolution + (video.stretch_to_16_9 ? 's' : '');
+    if ([...$('res').options].some(o => o.value === value)) $('res').value = value; else proOption('res', value, `${video.resolution}${video.stretch_to_16_9 ? ' uzatılmış' : ''} (${who})`);
+  }
+  $('proResult').replaceChildren(
+    el('p', { className: 'ok', style: 'margin:10px 0 4px', textContent: `${who}: ${d.applied.length} ayar uygulandı.` }),
+    el('p', { className: 'small dim', style: 'margin:0', textContent: 'X-Ray kapatıldı, çünkü oyuncu duvar arkasını görmez. İstersen aşağıdan aç.' }),
+    el('details', {}, el('summary', { textContent: 'Hangi ayarlar?' }),
+      el('dl', { id: 'proList', className: 'small' }, ...d.applied.flatMap(a => [el('dt', { className: 'dim', textContent: a.name }), el('dd', { textContent: a.value })]))),
+    d.skipped.length ? el('p', { className: 'small dim', style: 'margin:4px 0', textContent: 'Alınamayanlar: ' + d.skipped.join('; ') + '.' }) : '',
+    el('button', { className: 'link', textContent: 'Geri al', onclick: undoPro }));
+  showRows(); if (player) later();
+}
+async function getPro() {
+  const url = $('proUrl').value.trim();
+  if (!url || $('proGet').disabled) return;
+  $('proGet').disabled = true; $('proGet').textContent = 'Alınıyor…';
+  try { applyPro(await api('prosettings', 'POST', { url })); }
+  catch (e) { if (before) undoPro(); $('proResult').replaceChildren(el('p', { className: 'err small', textContent: e.message })); }
+  $('proGet').disabled = false; $('proGet').textContent = 'Ayarları çek';
+}
+$('proGet').onclick = getPro;
+$('proUrl').onkeydown = e => { if (e.key === 'Enter') getPro(); };
+
 function pickPlayer(id, button) {
   clear(); player = id;
   for (const b of $('players').children) b.setAttribute('aria-pressed', String(b === button));
@@ -310,6 +397,16 @@ function feedLine(k, picked) {
       ? [name(k.attacker, k.attacker_team), el('span', { className: 'dim', textContent: how }), name(k.victim, k.victim_team)]
       : [name(k.victim, k.victim_team), el('span', { className: 'dim', textContent: ' öldü' + (k.weapon && k.weapon !== 'world' ? ` (${k.weapon})` : '') })]));
 }
+// Roundda en az 3 rakip öldürenler. Herkes seçiliyken tüm oyunculara, yoksa yalnız seçilene bakılır.
+function bestOf(r) {
+  const count = new Map();
+  for (const k of r.feed) {
+    if (!k.attacker || k.attacker_team === k.victim_team || (player !== '*' && k.attacker.steam_id64 !== player)) continue;
+    const key = k.attacker.steam_id64 + ':' + k.attacker.user_id, c = count.get(key) || { name: k.attacker.name, kills: 0 };
+    c.kills++; count.set(key, c);
+  }
+  return [...count.values()].filter(c => c.kills >= 3).sort((a, b) => b.kills - a.kills);
+}
 function draw(d) {
   const info = new Map(d.chosen.map(c => [c.id, c]));
   const focused = document.activeElement?.dataset?.scene;
@@ -318,8 +415,10 @@ function draw(d) {
     const scenes = blocks.filter(b => b.round === r.round && b.round_start_tick === r.start_tick);
     const picked = new Set(scenes.filter(b => !off.has(b.id)).flatMap(b => [...b.kills, ...(b.death ? [b.death] : [])].map(killKey)));
     if (!scenes.length && $('hideEmpty').checked) return null;
-    return el('div', { className: 'round' + (scenes.length ? '' : ' none') },
-      el('h3', {}, 'Round ' + r.round,
+    const best = bestOf(r), bestText = best.map(c => (player === '*' ? c.name + ' ' : '') + (c.kills >= 5 ? 'ACE' : c.kills + 'K')).join(', ');
+    return el('div', { className: 'round' + (scenes.length ? '' : ' none') + (best.length ? ' best' : '') },
+      el('h3', {}, best.length ? el('span', { className: 'star', role: 'img', 'aria-label': 'En iyi round', title: 'En iyi roundlardan: ' + bestText, textContent: '★' }) : null, 'Round ' + r.round,
+        best.length ? el('span', { className: 'tag', textContent: bestText }) : null,
         r.winner ? el('span', { className: 'small t' + r.winner, textContent: (r.winner === 2 ? 'T' : 'CT') + ' kazandı' }) : null,
         el('span', { className: 'small dim', textContent: r.feed.length + ' ölüm' })),
       ...scenes.map(b => {
@@ -328,7 +427,7 @@ function draw(d) {
         box.dataset.scene = b.id;
         return el('label', { className: 'pick' + (on ? ' on' : '') }, box,
           el('span', { className: 'grow', style: 'flex:1' }, el('b', { textContent: who + ' ' }), el('b', { className: 'big', textContent: what }),
-            result ? ' ' + result : '', c?.povs.length ? el('span', { className: 'small dim', textContent: ' + rakip gözünden' }) : null),
+            result ? ' ' + result : '', c?.povs.length ? el('span', { className: 'small dim', textContent: ` + ${c.povs.length} Enemy POV` }) : null),
           el('span', { className: 'dim small', textContent: Math.round((c || b).seconds) + ' sn' }));
       }),
       el('ul', { className: 'feed' }, ...r.feed.map(k => feedLine(k, picked))));
@@ -346,7 +445,9 @@ let last = null;
 $('hideEmpty').onchange = () => last && draw(last);
 $('all').onclick = () => { off.clear(); later(); };
 $('none').onclick = () => { off = new Set(blocks.map(b => b.id)); later(); };
-$('settings').addEventListener('input', () => { showRows(); if (player) later(); });
+$('settings').addEventListener('input', e => {
+  if (e.target === $('proUrl')) return;
+  showRows(); if (player) later(); });
 $('make').onclick = async () => {
   $('make').disabled = true;
   try { await api('jobs', 'POST', { demo, player, settings: settings(), only: chosen() }); await loadJobs(); $('jobBox').scrollIntoView({ behavior: 'smooth' }); }
@@ -421,11 +522,12 @@ async function start() {
     $('mode').value = c.output_mode; $('pre').value = c.clips.pre_kill_seconds; $('post').value = c.clips.post_kill_seconds;
     $('gap').value = c.clips.multi_kill_gap_seconds; $('deaths').checked = c.clips.include_deaths;
     $('voice').value = c.voice_mode; $('hud').value = c.hud_mode;
-    $('pov').value = c.opponent_pov.add_opponent_pov_after_kill ? String(c.opponent_pov.opponent_pov_max_count) : 'off';
-    if (!$('pov').value) $('pov').value = '2';
+    $('pov').value = c.opponent_pov.add_opponent_pov_after_kill ? c.opponent_pov.opponent_pov_placement : 'off';
+    if (!$('pov').value) $('pov').value = 'after_kill_group';
     const h = c.hud;
-    for (const [id, on] of Object.entries({ xray: h.xray, radar: h.radar, count: h.player_count, chat: h.text_chat, tv: h.trueview, tvStatus: h.trueview_status, showName: c.show_player_name })) $(id).checked = on;
-    $('radarScale').value = h.radar_scale; $('hudScale').value = h.scale; $('hudColor').value = h.color; $('cross').value = h.crosshair_code;
+    putHud(h);
+    for (const [id, on] of Object.entries({ count: h.player_count, chat: h.text_chat, tv: h.trueview, tvStatus: h.trueview_status, showName: c.show_player_name })) $(id).checked = on;
+    $('cross').value = h.crosshair_code; $('crossFrom').value = h.crosshair_code ? 'code' : 'demo';
     $('fps').value = c.video.fps; $('blur').value = c.video.motion_blur;
     showRows();
     await loadDemos(); // ayarlar dolmadan demo seçilemesin

@@ -37,6 +37,16 @@ Tam HUD, radar, X-Ray, oyuncu adı, 120/90/60 FPS ve hareket bulanıklığı sit
 gözünden çekilen parçaların ilk 2 saniyesinde "Enemy POV" yazar. Ad ve yazılar video birleştirilirken eklenir,
 bunlar için yeniden kayıt gerekmez; FPS, HUD ve radar değişince sahneler yeniden kaydedilir.
 
+Radar sınırları oyunun kendi dosyalarındandır: boyut 0,8-1,3, yakınlık 0,25-1.
+
+**Pro oyuncunun ayarları:** Ayarların üstündeki kutuya prosettings.net oyuncu linki yapıştırılınca program o sayfayı
+indirip crosshair, viewmodel, HUD, radar, çözünürlük, ölçekleme ve grafik ayarlarını doldurur; X-Ray'i kapatır.
+Seçilen crosshair yalnız oyuncunun sahnelerindedir, Enemy POV'da rakibin demodaki crosshair'i kalır. Parlaklık, tam
+ekran modu, V-Sync, Reflex ve digital vibrance kaydedilen görüntüyü değiştirmediği için alınmaz. Grafik ayarları
+yalnız kayıtta kullanılan ayrı CS2 profiline yazılır.
+
+Oyuncunun 3K, 4K ve ACE yaptığı round'ların solunda yıldız vardır.
+
 ## İnternette yayınlama (Vercel)
 
 Vercel yalnızca sayfayı barındırır. CS2, HLAE ve ekran kartı gerektiği için videoyu her kullanıcının kendi
@@ -104,7 +114,8 @@ py -m venv .venv
   sunucuya girilemez; kayıt bitince oyun kapanır, sonraki normal açılış etkilenmez.
 - **Kendi CS2 ayarların değişmez.** Kayıt oturumu `work_dir/cs2-profile` altında ayrı ayar tutar.
 - **Rakip POV'u bir tekrardır.** `spec_player` ölü oyuncuya geçemediği için aynı an kurbanın gözünden
-  baştan gösterilir (2 sn önce, 0,5 sn sonra). Filmdeki sayısını `opponent_pov_max_count` sınırlar.
+  baştan gösterilir (3 sn önce, 0,5 sn sonra). Yeri `opponent_pov_placement` ile seçilir; filmdeki sayısını
+  `opponent_pov_max_count` sınırlar.
 - **Yanlış kamera kaydedilmez.** Betik her parçadan önce kimin gözünden bakıldığını SteamID ile
   doğrular; dört denemede düzelmezse parçayı atlayıp bildirir.
 - **Slot ve ses numaraları farklıdır.** `spec_slot` (1 tabanlı) `spec_player` içindir; `user_id`

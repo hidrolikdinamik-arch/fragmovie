@@ -29,9 +29,13 @@ def _fill_defaults(value: dict[str, Any], schema: dict[str, Any]) -> None:
             _fill_defaults(value[key], sub)
 
 
+def load_schema() -> dict[str, Any]:
+    return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+
+
 def build_config(raw: dict[str, Any], base_dir: Path = PROJECT_ROOT) -> dict[str, Any]:
     """Ham sözlükten eksiksiz ve doğrulanmış bir yapılandırma üretir."""
-    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    schema = load_schema()
     config = copy.deepcopy(raw)
     if isinstance(config, dict):
         _fill_defaults(config, schema)
