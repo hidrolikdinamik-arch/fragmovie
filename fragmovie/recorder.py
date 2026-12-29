@@ -16,7 +16,6 @@ import argparse
 import csv
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -64,37 +63,21 @@ def voice_commands(user_ids: tuple[int, ...] | None) -> list[str]:
     return [f"tv_listen_voice_indices {low}", f"tv_listen_voice_indices_h {high}"]
 
 
-def crosshair_commands(hud: dict[str, Any]) -> list[str]:
-    if hud["crosshair_code"]:
-        return [f"apply_crosshair_code {hud['crosshair_code']}"]
-    # Boyut değişince oyun cl_crosshair_screen_height'ı kendi yazar; bu yüzden en sona kalmalı.
-    ordered = sorted(hud["crosshair"].items(), key=lambda item: item[0] == "cl_crosshair_screen_height")
-    return [f"{name} {value:g}" for name, value in ordered]
-
-
 def setup_commands(config: dict[str, Any]) -> list[str]:
     """Demo açıldıktan sonra bir kez çalışır (sv_cheats demo yüklenince sıfırlanır)."""
     clean = config["hud_mode"] == "clean_fragmovie"
     hud = config["hud"]
+    if hud["crosshair_code"]:
+        crosshair = ["cl_show_observer_crosshair 0", f"apply_crosshair_code {hud['crosshair_code']}"]
+    else:
+        crosshair = ["cl_show_observer_crosshair 2"]
     return [
         "sv_cheats 1",
         f"cl_draw_only_deathnotices {int(clean)}",
-        *crosshair_commands(hud),
+        *crosshair,
         f"spec_show_xray {int(hud['xray'])}",
         f"cl_drawhud_force_radar {0 if hud['radar'] else -1}",
         f"cl_hud_radar_scale {hud['radar_scale']}",
-        "cl_radar_scale_dynamic 0",
-        f"cl_radar_scale {hud['radar_zoom']}",
-        f"cl_radar_always_centered {int(hud['radar_centered'])}",
-        f"cl_radar_rotate {int(hud['radar_rotate'])}",
-        f"cl_radar_square_with_scoreboard {int(hud['radar_square_with_scoreboard'])}",
-        f"cl_radar_square_when_spectating {int(hud['radar_square'])}",
-        "cl_radar_square_always 0",
-        # X-Ray kapalıyken radar da yalnız oyuncunun bildiği rakipleri göstersin.
-        f"cl_radar_show_all_players_when_spectating {int(hud['xray'])}",
-        f"viewmodel_fov {hud['viewmodel_fov']}",
-        *(f"viewmodel_offset_{axis} {hud[f'viewmodel_{axis}']}" for axis in "xyz"),
-        f"r_player_visibility_mode {int(hud['player_contrast'])}",
         f"hud_scaling {hud['scale']}",
         f"cl_hud_color {hud['color']}",
         f"cl_teamcounter_playercount_instead_of_avatars {int(hud['player_count'])}",
@@ -119,16 +102,12 @@ def setup_commands(config: dict[str, Any]) -> list[str]:
 
 def take_commands(take: Take, number: int, config: dict[str, Any]) -> list[str]:
     preset = f"fragmovie{number}"
-    hud = config["hud"]
-    # Seçilen nişangah yalnız oyuncunun sahnelerinde; Enemy POV'da rakibin demodaki kendi nişangahı.
-    own = bool(hud["crosshair_code"] or hud["crosshair"]) and take.kind != "opponent_pov"
     # RGB -> YUV dönüşümü açıkça BT.709; aksi halde FFmpeg BT.601 kullanır ve renkler kayar.
     options = " ".join(
         [*encoder_args(config["video"]), "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"]
     )
     return [
         *voice_commands(take.voice_user_ids),
-        f"cl_show_observer_crosshair {0 if own else 2}",
         f'mirv_streams record name "{_game_path(take.folder)}"',
         f'mirv_streams settings add ffmpeg {preset} "{options} {{QUOTE}}{_game_path(take.video)}{{QUOTE}}"',
         f"mirv_streams record screen settings {preset}",
@@ -220,47 +199,6 @@ def _register_ffmpeg(hlae: Path, ffmpeg: str) -> None:
     if not ini.is_file() or ini.read_text(encoding="utf-8", errors="replace").strip() != wanted:
         ini.parent.mkdir(exist_ok=True)
         ini.write_text(wanted, encoding="utf-8")
-
-
-GRAPHICS_KEYS = {
-    "shadow_quality": "videocfg_shadow_quality", "dynamic_shadows": "videocfg_dynamic_shadows",
-    "texture_detail": "videocfg_texture_detail", "texture_filtering": "r_texturefilteringquality",
-    "shader_detail": "shaderquality", "particle_detail": "videocfg_particle_detail",
-    "ao_detail": "videocfg_ao_detail", "hdr_detail": "videocfg_hdr_detail", "fsr_detail": "videocfg_fsr_detail",
-    "msaa": "msaa_samples", "cmaa": "r_csgo_cmaa_enable",
-}  # fmt: skip
-
-
-def graphics_missing(text: str, graphics: dict[str, int]) -> list[str]:
-    """cs2_video.txt'de istenen değerde olmayan ayarlar."""
-    found = dict(re.findall(r'"setting\.(\w+)"\s+"([^"]*)"', text))
-    return [name for name, value in graphics.items() if found.get(GRAPHICS_KEYS[name]) != str(value)]
-
-
-def apply_graphics(profile: Path, graphics: dict[str, int], steam: list[Path]) -> bool:
-    """Yalnızca kayıtta kullanılan ayrı profile yazar; oyuncunun kendi CS2 ayarlarına dokunmaz.
-
-    CS2'nin bu bilgisayar için seçtiği ilk hali saklanır ki sonraki kayıt öncekinin ayarını devralmasın.
-    """
-    current, original = profile / "cfg" / "cs2_video.txt", profile / "cfg" / "cs2_video.ilk.txt"
-    if not original.is_file():
-        if current.is_file():
-            shutil.copyfile(current, original)
-        elif graphics:
-            own = [f for lib in steam for f in lib.glob("userdata/*/730/local/cfg/cs2_video.txt")]
-            if not own:
-                return False
-            shutil.copyfile(max(own, key=lambda f: f.stat().st_mtime), original)
-        else:
-            return True
-    text = original.read_text(encoding="utf-8", errors="replace")
-    for name, value in graphics.items():
-        key = f"setting.{GRAPHICS_KEYS[name]}"
-        text, count = re.subn(rf'("{re.escape(key)}"\s+)"[^"]*"', rf'\g<1>"{value}"', text)
-        if not count:
-            text = re.sub(r"\}\s*$", f'\t"{key}"\t\t"{value}"\n}}\n', text)
-    current.write_text(text, encoding="utf-8", newline="\n")
-    return True
 
 
 def _cs2_running() -> bool:
@@ -369,21 +307,11 @@ def _record_missing(plan: dict[str, Any], plan_path: Path, config: dict[str, Any
     profile = plan_path.parent.parent / "cs2-profile"
     (profile / "cfg").mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "USRLOCALCSGO": str(profile)}
-    graphics = config["video"]["graphics"]
-    if not apply_graphics(profile, graphics, _steam_libraries()):
-        print("UYARI: Grafik ayarları (gölge, doku...) ilk kayıtta uygulanamadı; sonraki videolarda uygulanır.", flush=True)
-        graphics = {}
 
     print("CS2 açılıyor. Kayıt sürerken oyun penceresini kapatma.", flush=True)
     started_at = time.time()
     subprocess.run(launch_command(hlae, hook, cs2, script, config["video"]["resolution"]), env=env, check=False)
     _follow_game(cs2.parents[2] / "csgo" / "console.log", started_at, missing)
-
-    video_txt = profile / "cfg" / "cs2_video.txt"
-    if graphics and video_txt.is_file():
-        changed = graphics_missing(video_txt.read_text(encoding="utf-8", errors="replace"), graphics)
-        if changed:
-            print(f"UYARI: CS2 şu grafik ayarlarını kabul etmedi: {', '.join(changed)}", flush=True)
 
     failed = [t for t in missing if not is_complete(t, ffprobe)]
     if failed:

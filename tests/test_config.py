@@ -27,8 +27,6 @@ def test_partial_section_keeps_the_other_defaults():
     ({"video": {"fps": 75}}, "video.fps"),
     ({"hud": {"crosshair_code": "x; quit"}}, "crosshair_code"),
     ({"hud": {"radar_scale": 2}}, "radar_scale"),
-    ({"hud": {"radar_zoom": 0.1}}, "radar_zoom"),
-    ({"hud": {"crosshair": {"quit": 1}}}, "quit"),
     ({"video": {"resolution": "1080p"}}, "video.resolution"),
     ({"clips": {"pre_kill_seconds": -1}}, "clips.pre_kill_seconds"),
     ({"clips": {"pre_kil_seconds": 5}}, "pre_kil_seconds"),
