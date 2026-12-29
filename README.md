@@ -37,6 +37,16 @@ Tam HUD, radar, X-Ray, oyuncu adı, 120/90/60 FPS ve hareket bulanıklığı sit
 gözünden çekilen parçaların ilk 2 saniyesinde "Enemy POV" yazar. Ad ve yazılar video birleştirilirken eklenir,
 bunlar için yeniden kayıt gerekmez; FPS, HUD ve radar değişince sahneler yeniden kaydedilir.
 
+Radar sınırları oyunun kendi dosyalarındandır: boyut 0,8-1,3, yakınlık 0,25-1.
+
+**Pro oyuncunun ayarları:** Ayarların üstündeki kutuya prosettings.net oyuncu linki yapıştırılınca program o sayfayı
+indirip crosshair, viewmodel, HUD, radar, çözünürlük, ölçekleme ve grafik ayarlarını doldurur; X-Ray'i kapatır.
+Seçilen crosshair yalnız oyuncunun sahnelerindedir, Enemy POV'da rakibin demodaki crosshair'i kalır. Parlaklık, tam
+ekran modu, V-Sync, Reflex ve digital vibrance kaydedilen görüntüyü değiştirmediği için alınmaz. Grafik ayarları
+yalnız kayıtta kullanılan ayrı CS2 profiline yazılır.
+
+Oyuncunun 3K, 4K ve ACE yaptığı round'ların solunda yıldız vardır.
+
 ## İnternette yayınlama (Vercel)
 
 Vercel yalnızca sayfayı barındırır. CS2, HLAE ve ekran kartı gerektiği için videoyu her kullanıcının kendi

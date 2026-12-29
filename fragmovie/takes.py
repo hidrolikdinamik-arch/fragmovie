@@ -105,7 +105,8 @@ def record_fps(video: dict[str, Any]) -> int:
 def raw_dir(plan_path: Path, config: dict[str, Any]) -> Path:
     """Görüntüyü etkileyen ayarlar klasör adındadır: ayar değişince eski kayıt kullanılmaz."""
     video = config["video"]
-    hud = hashlib.sha1(json.dumps(config["hud"], sort_keys=True).encode()).hexdigest()[:8]
+    look = [config["hud"], video["graphics"]]
+    hud = hashlib.sha1(json.dumps(look, sort_keys=True).encode()).hexdigest()[:8]
     key = "_".join(
         [video["resolution"], config["hud_mode"], f"voice-{config['voice_mode']}",
          video["codec"], f"cq{video['cq']}", f"{record_fps(video)}fps", hud]
